@@ -13,7 +13,9 @@ export type AddonStream = {
   behaviorHints?: { filename?: string; bingeGroup?: string; notWebReady?: boolean }
 }
 
-export type StreamCandidate = { url: string; label: string; filename?: string; bingeGroup?: string }
+import { streamDetails, type StreamDetails } from './streamInfo'
+
+export type StreamCandidate = { url: string; label: string; filename?: string; bingeGroup?: string; details?: StreamDetails }
 
 const DEBRID = /^(https?:\/\/[^/]+)\/resolve\/(realdebrid|premiumize|alldebrid|debridlink|offcloud|torbox|easydebrid|putio)\/([^/]+)\//i
 
@@ -149,6 +151,7 @@ export function rankStreams(streams: AddonStream[], opts: { canFixAudio: boolean
           label: [name.replace(/\s*\n\s*/g, ' '), lines[0]].filter(Boolean).join(' · '),
           filename: s.behaviorHints?.filename ?? lines[0],
           bingeGroup: s.behaviorHints?.bingeGroup,
+          details: streamDetails({ name, title: s.title, description: s.description, filename: s.behaviorHints?.filename }),
         } as StreamCandidate,
       }
     })

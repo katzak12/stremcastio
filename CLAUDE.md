@@ -165,6 +165,11 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   a page redirecting to stremcastio://pick?type&id with a button fallback. Old /stremio/{cfg}/… links still work.
   App: incoming `pick` → `listStreams` (streams.ts, from the phone via the user's add-on: streamAddons + detectedAddon;
   `rankStreams`: debrid-cached first, add-on order, TrueHD/DTS down unless RD) → "Choose a stream" sheet → acceptStream.
+  Verified by Guus 2026-11-28: the Stremio entry opens Safari → app → stream list works.
+- 0.6.2: stream picker rows (`StreamRow`, `lib/streamInfo.ts` `streamDetails`): line 1 quality (4K/1080p, Dolby
+  Vision/HDR10+/HDR, Remux/BluRay/WEB-DL) + size; "Audio: TrueHD Atmos 7.1 · DD+ 5.1" (warns "no sound on TV" when no
+  RD); "Languages:" from Torrentio's flag emoji (converted to names, no emoji shown) and words like ITA/MULTi; then
+  "Ready to play" ([RD+]) and the full file name.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
