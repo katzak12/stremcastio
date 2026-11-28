@@ -336,15 +336,19 @@ export function applyPatches(bytes: Uint8Array, base: number, patches: Patch[]):
   }
 }
 
+const CONVERT_VERSION = 2
+
 /** The same subtitle asked again (another viewer, a reload for sync) comes from Cloudflare's cache. */
 async function cachedVtt(req: Request, url: URL, ctx?: ExecutionContext): Promise<Response> {
   const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default
+  // Bump CONVERT_VERSION when the conversion changes, so cached results from before aren't served.
+  const key = new Request(`${url.toString()}${url.search ? '&' : '?'}_cv=${CONVERT_VERSION}`)
   if (req.method === 'GET' && cache) {
-    const hit = await cache.match(req)
+    const hit = await cache.match(key)
     if (hit) return hit
   }
   const res = await handleVtt(url)
-  if (req.method === 'GET' && cache && res.ok) ctx?.waitUntil(cache.put(req, res.clone()))
+  if (req.method === 'GET' && cache && res.ok) ctx?.waitUntil(cache.put(key, res.clone()))
   return res
 }
 

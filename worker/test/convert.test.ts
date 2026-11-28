@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gzipSync } from 'node:zlib'
-import { cleanCueText, decodeBytes, formatVttTime, isGzip, parseTime, toVtt } from '../src/convert.ts'
+import { mergeOverlaps, cleanCueText, decodeBytes, formatVttTime, isGzip, parseTime, toVtt } from '../src/convert.ts'
 import worker from '../src/index.ts'
 
 const SRT = `1
@@ -159,4 +159,39 @@ test('VTT: placement settings kept, styling settings dropped', () => {
 test('SRT: bold/underline overrides become tags', () => {
   const { vtt } = toVtt('1\n00:00:01,000 --> 00:00:02,000\n{\\b1}Vet{\\b0} en {\\u1}onder{\\u0}\n')
   assert.ok(vtt.includes('<b>Vet</b> en <u>onder</u>'))
+})
+
+test('overlapping cues become one cue with the lines in reading order', () => {
+  const srt = `1
+00:00:01,000 --> 00:00:04,000
+- Where are you going?
+
+2
+00:00:01,000 --> 00:00:04,000
+- Home.
+
+3
+00:00:05,000 --> 00:00:07,000
+Alone
+`
+  const { vtt, cues } = toVtt(srt)
+  assert.equal(cues, 2)
+  assert.match(vtt, /00:00:01\.000 --> 00:00:04\.000\n- Where are you going\?\n- Home\./)
+})
+
+test('mergeOverlaps splits partial overlaps and keeps top-placed text apart', () => {
+  const out = mergeOverlaps([
+    { start: 0, end: 4000, text: 'A' },
+    { start: 2000, end: 6000, text: 'B' },
+    { start: 1000, end: 3000, text: 'SIGN', settings: 'line:0' },
+  ])
+  assert.deepEqual(
+    out.map((c) => [c.start, c.end, c.text, c.settings ?? '']),
+    [
+      [0, 2000, 'A', ''],
+      [1000, 3000, 'SIGN', 'line:0'],
+      [2000, 4000, 'A\nB', ''],
+      [4000, 6000, 'B', ''],
+    ],
+  )
 })

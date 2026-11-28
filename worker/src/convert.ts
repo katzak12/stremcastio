@@ -264,9 +264,56 @@ export function detectFormat(text: string): SubtitleFormat {
 }
 
 /** Convert any supported subtitle text to WebVTT, shifting by offsetMs. */
+/**
+ * Subtitles that are on screen at the same time become one cue, lines in reading order.
+ * Separate overlapping cues (two speakers, ASS files) get stacked by the Chromecast with the later one ABOVE the
+ * earlier one, so the lines swap and the block jumps. One cue per moment keeps the order and the position.
+ * Cues with different placement (e.g. top-of-screen signs) are kept apart.
+ */
+export function mergeOverlaps(cues: Cue[]): Cue[] {
+  const groups = new Map<string, { cue: Cue; order: number }[]>()
+  cues.forEach((cue, order) => {
+    const key = cue.settings ?? ''
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key)!.push({ cue, order })
+  })
+  const out: Cue[] = []
+  for (const [settings, list] of groups) {
+    list.sort((a, b) => a.cue.start - b.cue.start || a.order - b.order)
+    // Quick path: nothing overlaps.
+    let overlaps = false
+    for (let i = 1; i < list.length && !overlaps; i++) if (list[i].cue.start < list[i - 1].cue.end) overlaps = true
+    if (!overlaps) {
+      out.push(...list.map((x) => x.cue))
+      continue
+    }
+    const times = [...new Set(list.flatMap((x) => [x.cue.start, x.cue.end]))].sort((a, b) => a - b)
+    let active: { cue: Cue; order: number }[] = []
+    let next = 0
+    for (let i = 0; i < times.length - 1; i++) {
+      const t0 = times[i]
+      const t1 = times[i + 1]
+      active = active.filter((x) => x.cue.end > t0)
+      while (next < list.length && list[next].cue.start <= t0) active.push(list[next++])
+      const visible = active.filter((x) => x.cue.start <= t0 && x.cue.end >= t1)
+      if (visible.length === 0) continue
+      const text = visible
+        .slice()
+        .sort((a, b) => a.cue.start - b.cue.start || a.order - b.order)
+        .map((x) => x.cue.text)
+        .join('\n')
+      const prev = out[out.length - 1]
+      if (prev && prev.end === t0 && prev.text === text && (prev.settings ?? '') === settings) prev.end = t1
+      else out.push({ start: t0, end: t1, text, settings: settings || undefined })
+    }
+  }
+  return out.sort((a, b) => a.start - b.start)
+}
+
 export function toVtt(text: string, offsetMs = 0): { vtt: string; cues: number; format: SubtitleFormat } {
   const clean = text.replace(/^﻿/, '')
   const format = detectFormat(clean)
   const cues = format === 'vtt' ? parseVtt(clean) : format === 'ass' ? parseAss(clean) : parseSrt(clean)
-  return { vtt: renderVtt(cues, offsetMs), cues: cues.length, format }
+  const merged = mergeOverlaps(cues)
+  return { vtt: renderVtt(merged, offsetMs), cues: merged.length, format }
 }
