@@ -4,6 +4,7 @@
 
 import { englishName, langName, normalizeLang } from './languages'
 import { t as strings } from './i18n'
+import { noteRelayStatus } from './relayBusy'
 
 export type FileAudioTrack = {
   number: number
@@ -25,6 +26,7 @@ export async function fetchAudioTracks(relayUrl: string, videoUrl: string, timeo
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(`${relayUrl.trim().replace(/\/+$/, '')}/tracks?u=${encodeURIComponent(videoUrl)}`, { signal: controller.signal })
+    noteRelayStatus(res.status)
     if (!res.ok) return []
     const data = (await res.json()) as { audio?: FileAudioTrack[] }
     return Array.isArray(data.audio) ? data.audio : []

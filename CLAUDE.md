@@ -216,6 +216,15 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   rejoined at once (rejoinTv(true)). While reconnecting: try immediately, again when the TV appears in discovery,
   every 3 s; CONNECTING stuck for 6 s is restarted; once connected, requestStatus every 2 s until media status comes.
   The bar keeps the poster/title while reconnecting. (iosSuspendSessionsWhenBackgrounded was already false.)
+- 0.8.0 (Guus: less clutter): the "Cast button in Stremio" add-on is gone from the app (StremioAddonCard,
+  lib/stremioAddon.ts removed; the relay's /stremio and /open routes and the app's `pick` link handling stay, so
+  existing installs keep working). Intro = 4 pictures with the thing to tap lit up (pulsing ring, rest dimmed):
+  copy the link in Stremio (Android: open with StremCastio), paste here, spoken language + subtitles, cast
+  (+ iOS Local Network note). Settings shows only Languages, Subtitle style, Subtitle relay (status + "make my own" /
+  "use the shared relay"); everything else (auto next, subtitle sources, stream add-ons, Real-Debrid, relay address,
+  intro, Info/diagnostics) is under "More settings" (collapsed). Shared relay stays the default; when it answers 429
+  (Cloudflare free daily limit) on /tracks (`lib/relayBusy.ts`), the main screen suggests making one's own relay.
+  `SHARED_RELAY` (settings.ts) = app.json extra.relayUrl.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

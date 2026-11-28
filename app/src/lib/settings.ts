@@ -37,13 +37,15 @@ export type Settings = {
 const KEY = 'stremcastio.settings.v1'
 
 
+/** The relay everyone uses unless they set up their own (app.json extra.relayUrl). */
+export const SHARED_RELAY = (((Constants.expoConfig?.extra ?? {}) as { relayUrl?: string }).relayUrl ?? '').replace(/\/+$/, '')
+
 export function defaultSettings(): Settings {
-  const extra = (Constants.expoConfig?.extra ?? {}) as { relayUrl?: string }
   return {
     languages: ['en'],
     appLanguage: 'en',
     addons: [OPENSUBTITLES_ADDON],
-    relayUrl: extra.relayUrl ?? '',
+    relayUrl: SHARED_RELAY,
     fontScale: STANDARD_LOOK.fontScale,
     subtitleColor: STANDARD_LOOK.color,
     subtitleEdge: STANDARD_LOOK.edge,
