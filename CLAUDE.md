@@ -240,6 +240,9 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
 ## Conventions
 - Never put passwords or tokens in chat or code; Guus enters credentials himself.
 - Commit trailers: Co-Authored-By: Claude.
+- Releases (2026-11-28, Guus found the many versions messy): keep all releases and tags (the usual convention), but
+  bundle changes and only release when Guus asks ("maak een build"). Every release gets a section in CHANGELOG.md
+  (Keep a Changelog, user-facing English); android.yml uses that section as the GitHub release notes.
 - Guus allows Claude to merge its own PRs into main without asking (said 2026-11-27), then release:
   run android.yml manually on main with `release_tag` = v<version> (creates the tag/release + APK); Guus starts the
   Codemagic "iOS release" build for that tag himself.

@@ -1,0 +1,129 @@
+# Changelog
+
+What's new in each version of StremCastio. Newest first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.8.2] - 2026-11-28
+### Added
+- Stream add-ons: pick Torrentio, AIOStreams, Comet or MediaFusion from a list, open its setup page and paste your link.
+- Streams marked as cached (⚡) by Comet, MediaFusion and AIOStreams are shown as ready to play.
+
+## [0.8.1] - 2026-11-28
+### Changed
+- The app starts in your phone's language; you can change it on the first page of the introduction.
+
+## [0.8.0] - 2026-11-28
+### Changed
+- New introduction: four pictures that show what to tap.
+- Settings show only languages, subtitle style and the subtitle relay; the rest is under "More settings".
+### Removed
+- The "Cast button in Stremio" add-on card.
+### Added
+- When the shared subtitle relay is full for the day, the app offers to set up your own.
+
+## [0.7.3] - 2026-11-28
+### Fixed
+- Reconnects to the TV much faster after you come back to the app.
+
+## [0.7.2] - 2026-11-28
+### Added
+- Play the next episode from the remote, and a 10-second countdown to it when an episode ends.
+### Fixed
+- The next episode is recognised for streams picked through Stremio.
+
+## [0.7.1] - 2026-11-28
+### Fixed
+- "Reconnecting…" now reconnects by itself instead of waiting for you to tap the Cast icon.
+
+## [0.7.0] - 2026-11-28
+### Added
+- Subtitles made for exactly your file are found first ("Best match").
+- Your subtitle choice is remembered per series; the next episode uses it, and your spoken language.
+- "Copy diagnostics" in Settings.
+### Fixed
+- The "copied link" card only shows for a newly copied link.
+
+## [0.6.4] - 2026-11-28
+### Fixed
+- Playing after a long pause reloads the video instead of loading forever.
+- An error screen with "Try again" instead of the app closing.
+
+## [0.6.3] - 2026-11-28
+### Fixed
+- Audio tracks without a language are no longer called English.
+
+## [0.6.2] - 2026-11-28
+### Changed
+- The stream list shows quality, audio, languages and size clearly.
+
+## [0.6.1] - 2026-11-28
+### Fixed
+- The Cast button in Stremio opens a list of streams in the app.
+
+## [0.6.0] - 2026-11-27
+### Added
+- Cast button inside Stremio, card for a copied link, update notice.
+
+## [0.5.2] - 2026-11-27
+### Added
+- "What you need" step in the introduction.
+
+## [0.5.1] - 2026-11-27
+### Changed
+- The shared subtitle relay is the default again (subtitles only); your own relay is optional.
+
+## [0.5.0] - 2026-11-27
+### Changed
+- Own subtitle relay by default (reverted in 0.5.1).
+
+## [0.4.0] - 2026-11-27
+### Added
+- Real-Debrid: other spoken languages and DTS/TrueHD sound through Real-Debrid streaming.
+
+## [0.3.3] - 2026-11-26
+### Added
+- First-run introduction.
+
+## [0.3.2] - 2026-11-26
+### Added
+- Set up your own subtitle relay with one button.
+
+## [0.3.1] - 2026-11-26
+### Changed
+- "Stop casting" at the bottom of the remote.
+
+## [0.3.0] - 2026-11-26
+### Changed
+- Less clutter: audio and subtitles each open their own menu.
+
+## [0.2.9] - 2026-11-26
+### Changed
+- Only the app's own remote; subtitles can be switched while playing.
+
+## [0.2.8] - 2026-11-26
+### Fixed
+- The now-playing bar shows reliably.
+
+## [0.2.7] - 2026-11-26
+### Fixed
+- The now-playing bar with a chosen audio track.
+
+## [0.2.6] - 2026-11-26
+### Fixed
+- Casting works with one tap; automatic retry when the TV fails to start.
+
+## [0.2.5] - 2026-11-26
+### Added
+- Full-screen remote.
+
+## [0.2.2] - 2026-11-25
+### Added
+- Choose the spoken language (audio track) of the file.
+
+## [0.2.1] - 2026-11-25
+### Fixed
+- Subtitle style is applied on the TV; casting connects to the last TV.
+
+## [0.2.0] - 2026-11-25
+### Added
+- First release: cast from Stremio to a Chromecast with subtitles.
