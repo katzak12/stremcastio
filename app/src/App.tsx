@@ -40,6 +40,10 @@ import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib
 import { pickAddonBase } from './lib/stremioAddon'
 import { checkForUpdate, type Update } from './lib/updates'
 import { lastError, saveError } from './lib/crashLog'
+import { remoteOsHash } from './lib/osHash'
+import { pasteboardChangeCount } from '../modules/pasteboard-state/src'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { getSeriesChoice, pickRemembered, saveSeriesChoice } from './lib/seriesMemory'
 import { Component, type ErrorInfo } from 'react'
 import { lookupImdbId, rankSubtitles, searchSubtitles, stremioVideoId, type SubtitleOption } from './lib/subtitles'
 
@@ -54,6 +58,8 @@ type NextUp =
       stream: StreamInfo
       subtitles: SubtitleOption[]
       subtitleKey: string
+      /** What the TV was given for it (the stream itself, or a Real-Debrid link for another audio language). */
+      castUrl: string
       offsetMs: number
     }
 
@@ -181,12 +187,26 @@ function Main() {
 
   // When the app comes to the front with a link on the clipboard, offer to cast it. On iOS we only ask
   // whether there is a URL (no paste prompt); the native paste button then reads it with the user's tap.
+  // Only for something newly copied: on iOS the pasteboard's change count (no prompt), on Android the text itself.
+  const CLIP_KEY = 'stremcastio.clipHandled.v1'
   const [clipHasUrl, setClipHasUrl] = useState(false)
+  const clipStamp = async (): Promise<string> => {
+    if (Platform.OS === 'ios') return String((await pasteboardChangeCount()) ?? '')
+    return (await Clipboard.getStringAsync().catch(() => '')) ?? ''
+  }
+  const markClipHandled = async () => {
+    setClipHasUrl(false)
+    const stamp = await clipStamp()
+    if (stamp) AsyncStorage.setItem(CLIP_KEY, stamp).catch(() => {})
+  }
   useEffect(() => {
     const check = async () => {
       try {
+        const stamp = await clipStamp()
+        const handled = await AsyncStorage.getItem(CLIP_KEY).catch(() => null)
+        if (stamp && stamp === handled) return setClipHasUrl(false)
         if (Platform.OS === 'ios') setClipHasUrl(await Clipboard.hasUrlAsync())
-        else setClipHasUrl(!!extractUrl(await Clipboard.getStringAsync()))
+        else setClipHasUrl(!!extractUrl(stamp))
       } catch {
         setClipHasUrl(false)
       }
@@ -283,6 +303,7 @@ function Main() {
   )
 
   const acceptText = (text: string) => {
+    markClipHandled()
     const url = extractUrl(text)
     if (url) acceptStream(url)
     else Alert.alert(t.error, t.noVideo)
@@ -299,8 +320,13 @@ function Main() {
         setSearch({ status: 'done', message: t.titleNotFound })
         return
       }
-      const res = await searchSubtitles({ release: stream, filename: stream.filename, addons: settings.addons, imdbId: imdb.id })
-      const ranked = rankSubtitles(res.options, settings.languages)
+      const isSeries = stream.season !== undefined
+      const [hash, remembered] = await Promise.all([
+        isRemote(stream.url) ? remoteOsHash(stream.url) : Promise.resolve(null),
+        isSeries ? getSeriesChoice(imdb.id) : Promise.resolve(null),
+      ])
+      const res = await searchSubtitles({ release: stream, filename: stream.filename, addons: settings.addons, imdbId: imdb.id, hash })
+      const ranked = rankSubtitles(res.options, settings.languages, stream.filename)
       setFound(ranked)
       setSearch({
         status: 'done',
@@ -308,7 +334,7 @@ function Main() {
       })
       setSelectedKey((current) => {
         if (current !== NONE) return current // keep a subtitle Stremio handed us
-        const best = ranked.find((o) => settings.languages.includes(o.lang))
+        const best = pickRemembered(ranked, remembered) ?? ranked.find((o) => settings.languages.includes(o.lang))
         return best?.key ?? NONE
       })
     } catch (e) {
@@ -380,10 +406,19 @@ function Main() {
   const lastWasRd = useRef(false)
 
   /** Best way to play the chosen audio: the original file when it can, else RD's HLS, else the relay trick. */
-  const playbackTarget = async (): Promise<{ url: string; contentType: string; rdLang?: string }> => {
+  const playbackTarget = () => {
     if (!stream) throw new Error('no stream')
+    return resolvePlayback(stream, audioTracksForStream, chosenAudio)
+  }
+
+  /** Best way to play a stream with a chosen audio track (also used for the queued next episode). */
+  const resolvePlayback = async (
+    stream: StreamInfo,
+    tracks: FileAudioTrack[],
+    chosenAudio: FileAudioTrack | undefined,
+  ): Promise<{ url: string; contentType: string; rdLang?: string }> => {
     const original = { url: stream.url, contentType: stream.contentType }
-    const tracks = audioTracksForStream
+    const rdAvailable = !!settings?.rdAuth || !!rdKeyFromStreamUrl(stream.url)
     const isDefault = !chosenAudio || chosenAudio.isDefault
     const silentByName = tracks.length === 0 && !!unsupportedAudio(stream.filename)
     const wantRd = rdAvailable && rdBroken.current !== stream.url && ((chosenAudio && (!isDefault || !chosenAudio.playable)) || silentByName)
@@ -637,6 +672,13 @@ function Main() {
         : null
       : unsupportedAudio(stream.filename)
 
+  /** The user picked a subtitle: for a series, remember language + source for the next episodes. */
+  const rememberSubtitle = (key: string) => {
+    if (!stream || stream.season === undefined || !imdbId) return
+    const o = allOptions.find((x) => x.key === key)
+    saveSeriesChoice(imdbId, o ? { lang: o.lang, source: o.source } : null)
+  }
+
   // Picking another audio track or subtitle while it plays: cast again at the same position.
   const reloadForAudio = useRef(false)
   const pickAudio = (num: number) => {
@@ -669,6 +711,7 @@ function Main() {
       return
     }
     setSelectedKey(key)
+    rememberSubtitle(key)
     reloadForAudio.current = isPlayingOurs
   }
 
@@ -739,25 +782,38 @@ function Main() {
           episode: next.episode,
         }
 
-        // Subtitle: same language as now if possible, else the first preferred language.
+        // Subtitle: the same language and source as now (made for this release first), else the first preferred language.
         let subtitles: SubtitleOption[] = []
         try {
-          const res = await searchSubtitles({ release: nextStream, filename: nextStream.filename, addons: settings.addons, imdbId })
-          subtitles = rankSubtitles(res.options, settings.languages)
+          const hash = await remoteOsHash(nextStream.url)
+          const res = await searchSubtitles({ release: nextStream, filename: nextStream.filename, addons: settings.addons, imdbId, hash })
+          subtitles = rankSubtitles(res.options, settings.languages, nextStream.filename)
         } catch {
           // play without subtitles rather than not at all
         }
-        const wantLang = selected?.lang
         const sub =
-          (wantLang ? subtitles.find((o) => o.lang === wantLang) : undefined) ??
-          subtitles.find((o) => settings.languages.includes(o.lang)) ??
+          (selected ? pickRemembered(subtitles, { lang: selected.lang, source: selected.source }) : undefined) ??
+          (selected ? undefined : subtitles.find((o) => settings.languages.includes(o.lang))) ??
           null
+
+        // Audio: the spoken language picked before (via Real-Debrid when the file's default is another one).
+        let nextTarget = { url: nextStream.url, contentType: nextStream.contentType }
+        if (settings.relayUrl && settings.audioLanguage) {
+          try {
+            const rdOk = !!settings.rdAuth || !!rdKeyFromStreamUrl(nextStream.url)
+            const tracks = (await fetchAudioTracks(settings.relayUrl, nextStream.url)).filter((tr) => rdOk || !!tr.url)
+            const want = chooseAudioTrack(tracks, settings.audioLanguage)
+            if (want && tracks.length > 1) nextTarget = await resolvePlayback(nextStream, tracks, want)
+          } catch {
+            // keep the file's own audio
+          }
+        }
         const nextVideoId = stremioVideoId(imdbId, nextStream).id
         const subOffset = sub ? ((await getSyncOffset(syncKey(nextVideoId, sub.url))) ?? 0) : 0
         const vttUrl = sub && settings.relayUrl && isRemote(sub.url) ? relayVttUrl(settings.relayUrl, sub.url, subOffset) : null
 
         const request = buildLoadRequest({
-          stream: nextStream,
+          stream: nextTarget.url !== nextStream.url ? { ...nextStream, ...nextTarget } : nextStream,
           vttUrl,
           subtitleLang: sub?.lang,
           subtitleName: sub ? langName(sub.lang) : undefined,
@@ -775,10 +831,11 @@ function Main() {
         setNextUp({
           status: 'ready',
           label,
-          url: nextStream.url,
+          url: nextTarget.url,
           stream: nextStream,
           subtitles,
           subtitleKey: vttUrl && sub ? sub.key : NONE,
+          castUrl: nextTarget.url,
           offsetMs: subOffset,
         })
       } catch {
@@ -794,6 +851,7 @@ function Main() {
     for (const key of resumeKeys) clearResume(key)
     setStream(nextUp.stream)
     setWeCast(nextUp.stream.url)
+    lastCastUrl.current = { stream: nextUp.stream.url, url: nextUp.castUrl }
     setIncomingSubs([])
     setFound(nextUp.subtitles)
     setSearch({ status: 'done' })
@@ -1061,7 +1119,7 @@ function Main() {
                 foregroundColor="#FFFFFF"
                 style={{ height: 44, width: 150 }}
                 onPress={(data) => {
-                  setClipHasUrl(false)
+                  markClipHandled()
                   if (data.type === 'text') acceptText(data.text)
                 }}
               />
@@ -1071,12 +1129,13 @@ function Main() {
                   kind="primary"
                   small
                   onPress={async () => {
-                    setClipHasUrl(false)
-                    acceptText(await Clipboard.getStringAsync())
+                    const text = await Clipboard.getStringAsync()
+                    markClipHandled()
+                    acceptText(text)
                   }}
                 />
               )}
-              <Button label="✕" small onPress={() => setClipHasUrl(false)} />
+              <Button label="✕" small onPress={markClipHandled} />
             </View>
           </Card>
         )}
@@ -1177,6 +1236,7 @@ function Main() {
               active={selectedKey === NONE}
               onPress={() => {
                 setSelectedKey(NONE)
+                rememberSubtitle(NONE)
                 setSheet(null)
               }}
               lang="—"
@@ -1188,11 +1248,14 @@ function Main() {
                 active={o.key === selectedKey}
                 onPress={() => {
                   setSelectedKey(o.key)
+                  rememberSubtitle(o.key)
                   setSheet(null)
                 }}
                 lang={o.lang === 'und' ? '?' : o.lang.toUpperCase()}
                 title={o.source === 'stremio' ? `${t.fromStremio}${o.label ? ` · ${o.label}` : ''}` : langName(o.lang)}
-                subtitle={o.source === 'stremio' ? undefined : o.label || o.source}
+                subtitle={
+                  o.source === 'stremio' ? undefined : `${o.releaseMatch ? `${t.bestMatch} · ` : ''}${o.label || o.source}`
+                }
               />
             ))}
             {!showAll && allOptions.length > visibleOptions.length && (

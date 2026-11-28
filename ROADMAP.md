@@ -4,10 +4,14 @@ Wensen voor latere versies. Bovenaan = eerst.
 
 ## Gepland
 
-- **"Probleem melden"-knop**: kopieert versie en diagnose (Instellingen → Info) in één tik, zodat een gebruiker dat kan sturen in plaats van screenshots.
-- **Ondertitel onthouden per serie**: na een keuze bij aflevering 1 kiest de app bij de volgende afleveringen vanzelf dezelfde soort ondertitel (zelfde bron/release-groep).
+(niets)
 
 ## Klaar
+
+- **Synchrone ondertitels** (0.7.0): OpenSubtitles-vingerafdruk van het bestand + ondertitels van dezelfde release bovenaan ("Beste match").
+- **Ondertitel onthouden per serie** (0.7.0) en **volgende aflevering in je gekozen taal** (via Real-Debrid als dat nodig is).
+- **"Diagnose kopiëren"-knop** (0.7.0) in Instellingen → Info.
+- **"Link gekopieerd" alleen bij een nieuwe link** (0.7.0).
 
 - **Cast-knop in Stremio** (0.6.0): een kleine Stremio-add-on op de relay; elke stream krijgt "Cast to TV", dat StremCastio direct opent.
 - **Gekopieerde link herkennen** (0.6.0) en **update-melding** (0.6.0).

@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
 import { useState } from 'react'
 import { Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
@@ -31,6 +32,7 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
   const [relayInput, setRelayInput] = useState(settings.relayUrl)
   const [relayState, setRelayState] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle')
   const [picker, setPicker] = useState<'app' | 'subs' | null>(null)
+  const [copiedDiag, setCopiedDiag] = useState(false)
 
   const openDeploy = useOwnRelay(settings.relayUrl, (found) => {
     setRelayInput(found)
@@ -285,6 +287,15 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
                 {diagnostics}
               </Text>
             ) : null}
+            <Button
+              label={copiedDiag ? t.linkCopied : t.copyDiagnostics}
+              small
+              onPress={async () => {
+                const version = `StremCastio ${Constants.expoConfig?.version ?? '?'} (${Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode ?? '?'}) ${Platform.OS}`
+                await Clipboard.setStringAsync([version, diagnostics ?? ''].join('\n'))
+                setCopiedDiag(true)
+              }}
+            />
           </Card>
         </ScrollView>
       </SafeAreaView>

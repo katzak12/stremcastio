@@ -188,6 +188,16 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   (ErrorUtils global handler, installed in index.ts) and an ErrorBoundary around Main shows "Something went wrong /
   Try again" instead of closing; the last error shows in Settings → Info ("Last error: …"). The crash cause itself is
   not known yet: ask Guus for that Info screenshot.
+- 0.7.0: (1) `lib/osHash.ts`: OpenSubtitles moviehash from two 64 KB ranges of the stream (BigInt; reference test with
+  a fixture), passed to subtitle add-ons as Stremio extras `videoHash`/`videoSize` next to `filename`. `rankSubtitles`
+  now orders within a language by `releaseScore` (same release group +3, source +2, resolution +1); score >= 3 marks
+  `releaseMatch` → "Best match" in the subtitle sheet. (2) `lib/seriesMemory.ts`: the user's subtitle pick (lang +
+  source) per series imdb id, used by runSearch and the queued next episode; the next episode also gets the
+  remembered spoken language (`settings.audioLanguage`) via /tracks + `resolvePlayback` (RD HLS when needed);
+  nextUp.castUrl = what the TV got. (3) Settings → Info "Copy diagnostics". (4) New local iOS module
+  `modules/pasteboard-state` (Swift, UIPasteboard.changeCount, no paste prompt; autolinking verified with
+  expo-modules-autolinking resolve, Swift compiled only on Codemagic): the copied-link card only shows for a new copy
+  (stamp stored after paste/dismiss; Android compares the text).
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
