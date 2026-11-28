@@ -563,6 +563,8 @@ function Main() {
 
   const connectedRef = useRef(connected)
   connectedRef.current = connected
+  const clientRef = useRef(client)
+  clientRef.current = client
 
   const openPicker = async () => {
     try {
@@ -1060,6 +1062,8 @@ function Main() {
   tvActiveRef.current = tvActive
   // Coming back from the background, the connection drops for a moment: keep the bar for a while.
   const [barGrace, setBarGrace] = useState(false)
+  const barGraceRef = useRef(barGrace)
+  barGraceRef.current = barGrace
   useEffect(() => {
     if (playingNow) {
       setBarGrace(true)
@@ -1081,39 +1085,71 @@ function Main() {
   // (Guus had to tap the Cast icon and pick the TV). Do that for him: join the remembered TV again.
   // Joining a TV that still runs our receiver attaches to it; the video keeps playing.
   const activeAt = useRef(Date.now())
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') activeAt.current = Date.now()
-    })
-    return () => sub.remove()
-  }, [])
-  const rejoinTv = useCallback(async () => {
-    const id = device?.deviceId ?? (await getRememberedDevice())
-    if (!id) return
+  const rejoinBusy = useRef(false)
+  const rejoinTv = useCallback(async (dropFirst = false) => {
+    if (rejoinBusy.current) return
+    rejoinBusy.current = true
     try {
-      await GoogleCast.getSessionManager().startSession(id)
-    } catch {
-      // TV not found yet: the next attempt may work
+      const id = device?.deviceId ?? (await getRememberedDevice())
+      if (!id) return
+      const sm = GoogleCast.getSessionManager()
+      if (dropFirst) await sm.endCurrentSession(false).catch(() => {})
+      await sm.startSession(id).catch(() => false)
+    } finally {
+      rejoinBusy.current = false
     }
   }, [device?.deviceId])
+
+  // Coming back to the app: look for TVs at once (active scan), and check a connection the SDK still calls
+  // "connected": after the phone slept it is often dead, and every button then hangs. Rejoin straight away.
+  const weCastRef = useRef(weCast)
+  weCastRef.current = weCast
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (st) => {
+      if (st !== 'active') return
+      activeAt.current = Date.now()
+      if (!weCastRef.current && !barGraceRef.current) return
+      const dm = GoogleCast.getDiscoveryManager()
+      dm.setPassiveScan(false).catch(() => {})
+      dm.startDiscovery().catch(() => {})
+      const c = clientRef.current
+      if (connectedRef.current && c) {
+        if ((await pingTv(c, 2500)) === 'timeout') rejoinTv(true)
+        else c.requestStatus().catch(() => {})
+      }
+    })
+    return () => sub.remove()
+  }, [rejoinTv])
+
+  // While the bar says "Reconnecting…": try right away, again as soon as the TV shows up in discovery,
+  // and every 3 s; a resume the SDK leaves hanging in CONNECTING for 6 s is restarted.
+  const rememberedId = useRef<string | null>(null)
+  useEffect(() => {
+    getRememberedDevice().then((id) => (rememberedId.current = id))
+  }, [connected])
+  const tvVisible = devices.some((d) => d.deviceId === (device?.deviceId ?? rememberedId.current))
   useEffect(() => {
     if (!barReconnecting) return
     if (connected) {
-      // Connected again but no status yet: ask the TV what it is playing.
-      const timer = setTimeout(() => client?.requestStatus().catch(() => {}), 1500)
-      return () => clearTimeout(timer)
+      // Connected again but no status yet: ask the TV what it is playing, until it answers.
+      client?.requestStatus().catch(() => {})
+      const again = setInterval(() => client?.requestStatus().catch(() => {}), 2000)
+      return () => clearInterval(again)
     }
     // Only right after returning to the app; a session the user ended on the TV stays ended.
-    if (castState === CastState.CONNECTING || Date.now() - activeAt.current > 30000) return
-    const first = setTimeout(rejoinTv, 1000)
-    const again = setInterval(rejoinTv, 6000)
-    return () => {
-      clearTimeout(first)
-      clearInterval(again)
+    if (Date.now() - activeAt.current > 30000) return
+    if (castState === CastState.CONNECTING) {
+      const stuck = setTimeout(() => rejoinTv(true), 6000)
+      return () => clearTimeout(stuck)
     }
-  }, [barReconnecting, connected, castState, client, rejoinTv])
-  const nowTitle = isPlayingOurs ? (details?.name ?? stream?.title) : (tvMeta?.title ?? stream?.title ?? 'TV')
-  const nowPoster = isPlayingOurs ? details?.poster : tvMeta?.images?.[0]?.url
+    rejoinTv()
+    const again = setInterval(() => rejoinTv(), 3000)
+    return () => clearInterval(again)
+  }, [barReconnecting, connected, castState, client, rejoinTv, tvVisible])
+  // While reconnecting, keep showing what was playing instead of an empty bar.
+  const showOurs = isPlayingOurs || (!playingNow && !!stream)
+  const nowTitle = showOurs ? (details?.name ?? stream?.title) : (tvMeta?.title ?? stream?.title ?? 'TV')
+  const nowPoster = showOurs ? details?.poster : tvMeta?.images?.[0]?.url
   const autoOpenedFor = useRef<string | null>(null)
   useEffect(() => {
     // Open the remote once per video, as soon as it starts on the TV.
@@ -1648,7 +1684,7 @@ function Main() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.openRemote}
-          onPress={barReconnecting ? rejoinTv : openRemote}
+          onPress={barReconnecting ? () => rejoinTv(castState === CastState.CONNECTING) : openRemote}
           style={{
             position: 'absolute',
             left: 16,

@@ -211,6 +211,11 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   10 s countdown card (`NextCountdown`, Play now / Cancel) replaces the bar (needs autoNext on, sleep timer off).
   The bar's reconnect grace ends when the TV is connected and IDLE (video ended/stopped is not a dropped connection).
   Setting "Play the next episode automatically" lives in Settings → Stream add-ons.
+- 0.7.3 (Guus: make "Reconnecting…" faster/stabler): on AppState active (while weCast/bar grace) the app starts an
+  active discovery scan and, if the SDK still says CONNECTED, pings the TV (2.5 s); a dead session is dropped and
+  rejoined at once (rejoinTv(true)). While reconnecting: try immediately, again when the TV appears in discovery,
+  every 3 s; CONNECTING stuck for 6 s is restarted; once connected, requestStatus every 2 s until media status comes.
+  The bar keeps the poster/title while reconnecting. (iosSuspendSessionsWhenBackgrounded was already false.)
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
