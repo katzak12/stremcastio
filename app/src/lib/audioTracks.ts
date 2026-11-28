@@ -3,6 +3,7 @@
 // the relay changes a few header bytes so only that audio track is left (see worker/src/mkv.ts).
 
 import { englishName, langName, normalizeLang } from './languages'
+import { t as strings } from './i18n'
 
 export type FileAudioTrack = {
   number: number
@@ -78,7 +79,7 @@ function channelLabel(n?: number): string | null {
 /** "English · DD 5.1 · Commentary by …" */
 export function audioTrackLabel(t: FileAudioTrack): string {
   const lang = normalizeLang(t.language)
-  const parts = [lang === 'und' ? t.language : langName(lang)]
+  const parts = [lang === 'und' ? strings.unknownLanguage : langName(lang)]
   const codec = CODEC_LABEL.find(([re]) => re.test(t.codec))?.[1]
   const tech = [codec, channelLabel(t.channels)].filter(Boolean).join(' ')
   if (tech) parts.push(tech)

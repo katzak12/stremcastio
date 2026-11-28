@@ -170,6 +170,11 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   Vision/HDR10+/HDR, Remux/BluRay/WEB-DL) + size; "Audio: TrueHD Atmos 7.1 · DD+ 5.1" (warns "no sound on TV" when no
   RD); "Languages:" from Torrentio's flag emoji (converted to names, no emoji shown) and words like ITA/MULTi; then
   "Ready to play" ([RD+]) and the full file name.
+- 0.6.3 (Guus: "says English but speaks another language"): mkv.ts no longer applies Matroska's "missing language =
+  English" default (dubbed releases often omit it): it guesses from the track name (script: Cyrillic→rus, іїєґ→ukr,
+  Arabic, Hebrew, Greek, CJK; or words like French/Deutsch), else "und", shown as "Unknown language". An explicit tag
+  is never overridden (Russian releases name the English track "Оригинал"). streamInfo: "ENG" next to SUB(S)/SRT/SDH
+  is ignored (subtitles), and a Cyrillic release name adds Russian/Ukrainian.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
