@@ -226,3 +226,18 @@ test('with MEDIA_PROXY off, /media is refused and /tracks only links the default
     fake.restore()
   }
 })
+
+import { guessLanguage } from '../src/mkv.ts'
+test('a track without a language is not called English', () => {
+  // Track 9: audio with no Language element and a Cyrillic name; track 10: no language, no name.
+  const entry = (num: number, name?: string) =>
+    el(0xae, [...uint(0xd7, num), ...uint(0x83, 2), ...str(0x86, 'A_AC3'), ...(name ? str(0x536e, name) : [])])
+  const tracks = el(0x1654ae6b, [...entry(9, 'Дубляж'), ...entry(10)])
+  const file = new Uint8Array([...el(0x1a45dfa3, str(0x4282, 'matroska')), ...el(0x18538067, tracks)])
+  const r = parseHead(file)
+  if (r.kind !== 'tracks') throw new Error('no tracks')
+  assert.deepEqual(r.tracks.map((t) => t.language), ['rus', 'und'])
+  assert.equal(guessLanguage('Українська'), 'ukr')
+  assert.equal(guessLanguage('French Dub'), 'fre')
+  assert.equal(guessLanguage('Commentary'), null)
+})

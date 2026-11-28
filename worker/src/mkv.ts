@@ -207,8 +207,9 @@ function parseTracks(buf: Uint8Array, start: number, end: number, base: number):
           number: t.number,
           type: t.type,
           codec: t.codec ?? '',
-          // Matroska's default language is English.
-          language: t.bcp47 || t.language || 'eng',
+          // Matroska says a missing language means English, but many dubbed releases simply leave it out,
+          // so guess from the track name instead (script or language word), else "und".
+          language: t.bcp47 || (t.language && t.language !== 'und' ? t.language : guessLanguage(t.name) ?? 'und'),
           name: t.name || undefined,
           channels: t.channels,
           isDefault: t.isDefault ?? true,
@@ -275,4 +276,32 @@ export function decodePatches(text: string | null): Patch[] | null {
     patches.push({ offset, value })
   }
   return patches.sort((a, b) => a.offset - b.offset)
+}
+
+/** A language from a track name ("Дубляж", "French", "Commentary (Deutsch)"), as an ISO 639-2 code, or null. */
+export function guessLanguage(name?: string): string | null {
+  if (!name) return null
+  if (/[іїєґІЇЄҐ]/.test(name)) return 'ukr'
+  if (/[\u0400-\u04FF]/.test(name)) return 'rus'
+  if (/[\u0600-\u06FF]/.test(name)) return 'ara'
+  if (/[\u0590-\u05FF]/.test(name)) return 'heb'
+  if (/[\u0370-\u03FF]/.test(name)) return 'gre'
+  if (/[\u3040-\u30FF]/.test(name)) return 'jpn'
+  if (/[\uAC00-\uD7AF]/.test(name)) return 'kor'
+  if (/[\u4E00-\u9FFF]/.test(name)) return 'chi'
+  const words: [RegExp, string][] = [
+    [/\b(english|eng)\b/i, 'eng'],
+    [/\b(french|fran[cç]ais|vff|vfq)\b/i, 'fre'],
+    [/\b(german|deutsch)\b/i, 'ger'],
+    [/\b(spanish|espa[nñ]ol|castellano|latino)\b/i, 'spa'],
+    [/\b(italian|italiano)\b/i, 'ita'],
+    [/\b(dutch|nederlands|vlaams)\b/i, 'dut'],
+    [/\b(portuguese|portugu[eê]s)\b/i, 'por'],
+    [/\b(polish|polski)\b/i, 'pol'],
+    [/\b(russian)\b/i, 'rus'],
+    [/\b(japanese)\b/i, 'jpn'],
+    [/\b(hindi)\b/i, 'hin'],
+    [/\b(turkish|t[uü]rk[cç]e)\b/i, 'tur'],
+  ]
+  return words.find(([re]) => re.test(name))?.[1] ?? null
 }

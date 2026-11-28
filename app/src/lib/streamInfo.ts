@@ -26,7 +26,8 @@ const FLAG_LANG: Record<string, string> = {
 
 /** Language words in release names ("ITA", "French", "NL") → language key. */
 const WORD_LANG: [RegExp, string][] = [
-  [/\b(eng|english)\b/i, 'en'],
+  // "ENG" next to SUB(S) describes the subtitles, not the spoken language.
+  [/(?<!sub[ .-]?)\b(eng|english)\b(?![ .-]?(sub|subs|subtitles|srt|sdh)\b)/i, 'en'],
   [/\b(ita|italian|italiano)\b/i, 'it'],
   [/\b(fre|fra|french|vff|vfq|truefrench)\b/i, 'fr'],
   [/\b(ger|german|deutsch)\b/i, 'de'],
@@ -112,6 +113,10 @@ export function streamDetails(s: { name?: string; title?: string; description?: 
   flagsOf(all).forEach(push)
   const fileish = [s.filename, (s.title ?? '').split('\n')[0]].filter(Boolean).join(' ').replace(/[._]/g, ' ')
   for (const [re, lang] of WORD_LANG) if (re.test(fileish)) push(lang)
+  // A release named in Cyrillic (Torrentio shows the torrent's own name) is a Russian/Ukrainian release.
+  const named = (s.title ?? '').split('\n')[0]
+  if (/[іїєґІЇЄҐ]/.test(named)) push('uk')
+  else if (/[\u0400-\u04FF]/.test(named)) push('ru')
   if (/\b(multi|dual[ -]?audio|dual)\b/i.test(fileish) && languages.length < 2) push('multi')
 
   const sizeM = /(\d+(?:[.,]\d+)?)\s*(GB|MB|TB)\b/i.exec(all)

@@ -35,3 +35,9 @@ test('streamDetails: nothing known stays empty', () => {
   assert.deepEqual(d.audio, [])
   assert.deepEqual(d.languages, [])
 })
+
+test('ENG subtitles are not a spoken language; a Cyrillic release name means Russian', () => {
+  assert.deepEqual(streamDetails({ title: 'Movie.2026.1080p.ITA.ENG.SUBS.mkv' }).languages, ['it'])
+  assert.deepEqual(streamDetails({ title: 'Одиссея / The Odyssey (2026) BDRemux 2160p' }).languages, ['ru'])
+  assert.deepEqual(streamDetails({ title: 'Movie.2026.ENG.1080p.mkv' }).languages, ['en'])
+})
