@@ -227,6 +227,11 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   `SHARED_RELAY` (settings.ts) = app.json extra.relayUrl.
 - 0.8.1: new installs start in the phone's language (`phoneAppLanguage` in settings.ts via expo-localization,
   English when the app doesn't speak it); the intro's first page has an "App language" row to change it.
+- 0.8.2: Settings → More settings → Stream add-ons has a drop-down of services (`lib/streamServices.ts`: Torrentio,
+  AIOStreams, Comet, MediaFusion, Other) with an "Open {name} setup" button (ElfHosted public instances for the last
+  three) and a paste field for the personal manifest link; the auto-detected Torrentio add-on is listed too
+  ("found automatically", removable). Cached-on-debrid detection also accepts ⚡ (Comet/MediaFusion/AIOStreams).
+  Guus also named "SELection": not found; SEL is AIOStreams' stream filter language.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

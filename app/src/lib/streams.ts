@@ -82,7 +82,7 @@ export function pickBestStream(
     for (const tag of tagsOf(text + ' ' + name)) if (wantTags.has(tag)) score += 10
     const group = groupOf(s.behaviorHints?.filename ?? (s.title ?? '').split('\n')[0])
     if (wantGroup && group === wantGroup) score += 25
-    if (/\+\]/.test(name) || /\[(rd|pm|ad|dl|oc|tb)\+/i.test(name)) score += 30 // cached on debrid
+    if (/\+\]|⚡/.test(name) || /\[(rd|pm|ad|dl|oc|tb)\+/i.test(name)) score += 30 // cached on debrid (Torrentio [RD+], Comet/MediaFusion/AIOStreams ⚡)
     if (/download/i.test(name) && !/\+/.test(name)) score -= 40 // not cached: would need downloading first
     if (score > bestScore) {
       bestScore = score

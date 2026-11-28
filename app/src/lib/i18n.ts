@@ -2,6 +2,12 @@
 // Besides English we ship languages whose speakers are least likely to be comfortable in English.
 
 const en = {
+  addService: "Add a service",
+  otherService: "Other add-on",
+  serviceSteps: "Open the {name} setup, enter your debrid service, then copy the install link (it ends in manifest.json) and paste it below.",
+  otherServiceSteps: "Paste the install link of your stream add-on (it ends in manifest.json).",
+  openServiceSetup: "Open {name} setup",
+  foundAutomatically: "found automatically",
   relayShort: "Makes subtitles show up on the Chromecast.",
   relayShared: "You use the shared relay: free, nothing to set up.",
   relayOwn: "You use your own relay.",
@@ -100,7 +106,7 @@ const en = {
   chooseStream: "Choose a stream",
   lookingForStreams: "Looking for streams…",
   noStreamsFound: "No streams found for this title.",
-  pickNeedsAddon: "Add your Torrentio link first: Settings → Cast button in Stremio. Or cast one Torrentio stream the usual way once.",
+  pickNeedsAddon: "Add your stream add-on first: Settings → More settings → Stream add-ons. Or cast one Torrentio stream the usual way once.",
   stremioButton: "Cast button in Stremio",
   stremioButtonHint: "Adds \"Cast to TV\" to every stream in Stremio: tap it and StremCastio opens, ready to cast. No more copying links.",
   addToStremio: "Add to Stremio",
@@ -140,7 +146,7 @@ const en = {
   nextEpisode: "Next episode",
   autoNext: "Play the next episode automatically",
   streamAddons: "Stream add-ons",
-  streamAddonHint: "Your Stremio stream add-on link (e.g. Torrentio with debrid), used to find the next episode. Torrentio debrid links are recognised automatically.",
+  streamAddonHint: "Used to find the next episode and other versions of a film. Torrentio links are recognised by themselves.",
   saved: "saved",
   continueTitle: "Continue watching?",
   resumeFrom: "Resume from",
@@ -200,6 +206,12 @@ const en = {
 export type Strings = typeof en
 
 const nl: Strings = {
+  addService: "Dienst toevoegen",
+  otherService: "Andere add-on",
+  serviceSteps: "Open de setup van {name}, vul je debrid-dienst in, kopieer dan de installatielink (eindigt op manifest.json) en plak hem hieronder.",
+  otherServiceSteps: "Plak de installatielink van je stream-add-on (eindigt op manifest.json).",
+  openServiceSetup: "Setup van {name} openen",
+  foundAutomatically: "automatisch gevonden",
   relayShort: "Zorgt dat ondertitels op de Chromecast verschijnen.",
   relayShared: "Je gebruikt de gedeelde relay: gratis, niets in te stellen.",
   relayOwn: "Je gebruikt je eigen relay.",
@@ -298,7 +310,7 @@ const nl: Strings = {
   chooseStream: "Kies een stream",
   lookingForStreams: "Streams zoeken…",
   noStreamsFound: "Geen streams gevonden voor deze titel.",
-  pickNeedsAddon: "Voeg eerst je Torrentio-link toe: Instellingen → Cast-knop in Stremio. Of cast één keer een Torrentio-stream op de gewone manier.",
+  pickNeedsAddon: "Voeg eerst je stream-add-on toe: Instellingen → Meer instellingen → Stream-add-ons. Of cast één keer een Torrentio-stream op de gewone manier.",
   stremioButton: "Cast-knop in Stremio",
   stremioButtonHint: "Zet \"Cast naar tv\" bij elke stream in Stremio: tik erop en StremCastio opent, klaar om te casten. Geen links meer kopiëren.",
   addToStremio: "Toevoegen aan Stremio",
@@ -338,7 +350,7 @@ const nl: Strings = {
   nextEpisode: "Volgende aflevering",
   autoNext: "Volgende aflevering automatisch afspelen",
   streamAddons: "Stream-add-ons",
-  streamAddonHint: "Link van je Stremio-stream-add-on (bijv. Torrentio met debrid), om de volgende aflevering te vinden. Torrentio-debrid-links worden automatisch herkend.",
+  streamAddonHint: "Gebruikt om de volgende aflevering en andere versies van een film te vinden. Torrentio-links worden vanzelf herkend.",
   saved: "onthouden",
   continueTitle: "Verder kijken?",
   resumeFrom: "Hervatten vanaf",
@@ -396,6 +408,12 @@ const nl: Strings = {
 }
 
 const es: Strings = {
+  addService: "Añadir un servicio",
+  otherService: "Otro add-on",
+  serviceSteps: "Abre la configuración de {name}, añade tu servicio debrid, copia el enlace de instalación (termina en manifest.json) y pégalo abajo.",
+  otherServiceSteps: "Pega el enlace de instalación de tu add-on de streams (termina en manifest.json).",
+  openServiceSetup: "Abrir configuración de {name}",
+  foundAutomatically: "encontrado automáticamente",
   relayShort: "Hace que los subtítulos aparezcan en el Chromecast.",
   relayShared: "Usas el relay compartido: gratis, sin configurar nada.",
   relayOwn: "Usas tu propio relay.",
@@ -592,6 +610,12 @@ const es: Strings = {
 }
 
 const pt: Strings = {
+  addService: "Adicionar um serviço",
+  otherService: "Outro add-on",
+  serviceSteps: "Abra a configuração do {name}, informe seu serviço debrid, copie o link de instalação (termina em manifest.json) e cole abaixo.",
+  otherServiceSteps: "Cole o link de instalação do seu add-on de streams (termina em manifest.json).",
+  openServiceSetup: "Abrir configuração do {name}",
+  foundAutomatically: "encontrado automaticamente",
   relayShort: "Faz as legendas aparecerem no Chromecast.",
   relayShared: "Você usa o relay compartilhado: grátis, nada a configurar.",
   relayOwn: "Você usa seu próprio relay.",
@@ -788,6 +812,12 @@ const pt: Strings = {
 }
 
 const fr: Strings = {
+  addService: "Ajouter un service",
+  otherService: "Autre add-on",
+  serviceSteps: "Ouvrez la configuration de {name}, indiquez votre service debrid, puis copiez le lien d’installation (il finit par manifest.json) et collez-le ci-dessous.",
+  otherServiceSteps: "Collez le lien d’installation de votre add-on de flux (il finit par manifest.json).",
+  openServiceSetup: "Ouvrir la configuration de {name}",
+  foundAutomatically: "trouvé automatiquement",
   relayShort: "Fait apparaître les sous-titres sur le Chromecast.",
   relayShared: "Vous utilisez le relais partagé : gratuit, rien à configurer.",
   relayOwn: "Vous utilisez votre propre relais.",
@@ -984,6 +1014,12 @@ const fr: Strings = {
 }
 
 const it: Strings = {
+  addService: "Aggiungi un servizio",
+  otherService: "Altro add-on",
+  serviceSteps: "Apri la configurazione di {name}, inserisci il tuo servizio debrid, poi copia il link di installazione (finisce con manifest.json) e incollalo qui sotto.",
+  otherServiceSteps: "Incolla il link di installazione del tuo add-on di stream (finisce con manifest.json).",
+  openServiceSetup: "Apri configurazione di {name}",
+  foundAutomatically: "trovato automaticamente",
   relayShort: "Fa comparire i sottotitoli sul Chromecast.",
   relayShared: "Usi il relay condiviso: gratis, niente da configurare.",
   relayOwn: "Usi il tuo relay.",
@@ -1180,6 +1216,12 @@ const it: Strings = {
 }
 
 const tr: Strings = {
+  addService: "Hizmet ekle",
+  otherService: "Başka eklenti",
+  serviceSteps: "{name} kurulumunu aç, debrid hizmetini gir, sonra kurulum bağlantısını (manifest.json ile biter) kopyalayıp aşağıya yapıştır.",
+  otherServiceSteps: "Yayın eklentinin kurulum bağlantısını yapıştır (manifest.json ile biter).",
+  openServiceSetup: "{name} kurulumunu aç",
+  foundAutomatically: "otomatik bulundu",
   relayShort: "Altyazıların Chromecast’te görünmesini sağlar.",
   relayShared: "Paylaşılan relay’i kullanıyorsun: ücretsiz, kurulum yok.",
   relayOwn: "Kendi relay’ini kullanıyorsun.",
@@ -1376,6 +1418,12 @@ const tr: Strings = {
 }
 
 const ru: Strings = {
+  addService: "Добавить сервис",
+  otherService: "Другой аддон",
+  serviceSteps: "Откройте настройку {name}, укажите свой debrid-сервис, затем скопируйте ссылку установки (заканчивается на manifest.json) и вставьте её ниже.",
+  otherServiceSteps: "Вставьте ссылку установки вашего аддона потоков (заканчивается на manifest.json).",
+  openServiceSetup: "Открыть настройку {name}",
+  foundAutomatically: "найден автоматически",
   relayShort: "Чтобы субтитры появлялись на Chromecast.",
   relayShared: "Вы используете общий relay: бесплатно, ничего не нужно настраивать.",
   relayOwn: "Вы используете свой relay.",
@@ -1572,6 +1620,12 @@ const ru: Strings = {
 }
 
 const ja: Strings = {
+  addService: "サービスを追加",
+  otherService: "その他のアドオン",
+  serviceSteps: "{name} の設定を開き、debrid サービスを入力してから、インストールリンク（manifest.json で終わる）をコピーして下に貼り付けます。",
+  otherServiceSteps: "ストリームアドオンのインストールリンク（manifest.json で終わる）を貼り付けます。",
+  openServiceSetup: "{name} の設定を開く",
+  foundAutomatically: "自動で検出",
   relayShort: "Chromecast に字幕を表示させます。",
   relayShared: "共有リレーを使用中：無料、設定不要。",
   relayOwn: "自分のリレーを使用中。",
@@ -1768,6 +1822,12 @@ const ja: Strings = {
 }
 
 const zh: Strings = {
+  addService: "添加服务",
+  otherService: "其他插件",
+  serviceSteps: "打开 {name} 的设置，填入你的 debrid 服务，然后复制安装链接（以 manifest.json 结尾）并粘贴到下方。",
+  otherServiceSteps: "粘贴你的流插件安装链接（以 manifest.json 结尾）。",
+  openServiceSetup: "打开 {name} 设置",
+  foundAutomatically: "已自动找到",
   relayShort: "让字幕显示在 Chromecast 上。",
   relayShared: "你在使用共享中继：免费，无需设置。",
   relayOwn: "你在使用自己的中继。",
@@ -1964,6 +2024,12 @@ const zh: Strings = {
 }
 
 const id: Strings = {
+  addService: "Tambah layanan",
+  otherService: "Add-on lain",
+  serviceSteps: "Buka pengaturan {name}, isi layanan debrid-mu, lalu salin tautan instal (berakhiran manifest.json) dan tempel di bawah.",
+  otherServiceSteps: "Tempel tautan instal add-on stream-mu (berakhiran manifest.json).",
+  openServiceSetup: "Buka pengaturan {name}",
+  foundAutomatically: "ditemukan otomatis",
   relayShort: "Membuat subtitle muncul di Chromecast.",
   relayShared: "Kamu memakai relay bersama: gratis, tanpa pengaturan.",
   relayOwn: "Kamu memakai relay sendiri.",

@@ -121,7 +121,7 @@ export function streamDetails(s: { name?: string; title?: string; description?: 
 
   const sizeM = /(\d+(?:[.,]\d+)?)\s*(GB|MB|TB)\b/i.exec(all)
   const size = sizeM ? `${sizeM[1].replace(',', '.')} ${sizeM[2].toUpperCase()}` : undefined
-  const cached = /\+\]/.test(s.name ?? '') || /\[(rd|pm|ad|dl|oc|tb)\+/i.test(s.name ?? '')
+  const cached = /\+\]|⚡/.test(s.name ?? '') || /\[(rd|pm|ad|dl|oc|tb)\+/i.test(s.name ?? '')
 
   return { resolution, hdr, source, audio: audioOf(t), languages, size, cached }
 }

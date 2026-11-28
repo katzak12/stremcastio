@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard'
 import Constants from 'expo-constants'
+import * as Linking from 'expo-linking'
 import { useState } from 'react'
 import { Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -9,6 +10,7 @@ import { STANDARD_LOOK, type SubtitleBackground, type SubtitleColor, type Subtit
 import { pingRelay } from '../lib/relay'
 import { lookFromSettings, lookToSettings, SHARED_RELAY, type Settings } from '../lib/settings'
 import { addonBase } from '../lib/subtitles'
+import { serviceOf, STREAM_SERVICES } from '../lib/streamServices'
 import { LanguagePicker } from './LanguagePicker'
 import { RealDebridCard } from './RealDebridCard'
 import { SubtitlePreview } from './SubtitlePreview'
@@ -32,6 +34,8 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
   const [picker, setPicker] = useState<'app' | 'subs' | null>(null)
   const [copiedDiag, setCopiedDiag] = useState(false)
   const [showMore, setShowMore] = useState(false)
+  const [service, setService] = useState(STREAM_SERVICES[0])
+  const [servicesOpen, setServicesOpen] = useState(false)
   const usingShared = !settings.relayUrl || settings.relayUrl.replace(/\/+$/, '') === SHARED_RELAY
 
   const openDeploy = useOwnRelay(settings.relayUrl, (found) => {
@@ -244,19 +248,56 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
 
           <Card title={t.streamAddons}>
             <Text style={styles.muted}>{t.streamAddonHint}</Text>
+            {settings.detectedAddon && (
+              <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                <Text style={[styles.text, { flex: 1, fontSize: 14 }]} numberOfLines={1}>
+                  {serviceOf(settings.detectedAddon)?.name ?? addonBase(settings.detectedAddon).replace(/^https?:\/\//, '').split('/')[0]}
+                  <Text style={styles.muted}>{`  ${t.foundAutomatically}`}</Text>
+                </Text>
+                <Button label="✕" small onPress={() => onChange({ detectedAddon: null })} />
+              </View>
+            )}
             {settings.streamAddons.map((a) => (
               <View key={a} style={[styles.row, { justifyContent: 'space-between' }]}>
                 <Text style={[styles.text, { flex: 1, fontSize: 14 }]} numberOfLines={1}>
-                  {/* Hide debrid keys and other config: show only the host. */}
-                  {addonBase(a).replace(/^https?:\/\//, '').split('/')[0]}
+                  {/* Hide debrid keys and other config: show only the service or host. */}
+                  {serviceOf(a)?.name ?? addonBase(a).replace(/^https?:\/\//, '').split('/')[0]}
                 </Text>
                 <Button label="✕" small onPress={() => onChange({ streamAddons: settings.streamAddons.filter((x) => x !== a) })} />
               </View>
             ))}
+
+            <Text style={[styles.label, { marginTop: 4 }]}>{t.addService}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setServicesOpen((v) => !v)}
+              style={({ pressed }) => [styles.row, styles.selectRow, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={[styles.text, { flex: 1 }]}>{service.name || t.otherService}</Text>
+              <Text style={{ color: colors.muted, fontSize: 18 }}>{servicesOpen ? '⌃' : '⌄'}</Text>
+            </Pressable>
+            {servicesOpen &&
+              STREAM_SERVICES.filter((x) => x.key !== service.key).map((x) => (
+                <Pressable
+                  key={x.key}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setService(x)
+                    setServicesOpen(false)
+                  }}
+                  style={({ pressed }) => [styles.row, styles.selectRow, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={[styles.text, { flex: 1 }]}>{x.name || t.otherService}</Text>
+                </Pressable>
+              ))}
+            <Text style={styles.muted}>{service.configure ? t.serviceSteps.replace('{name}', service.name) : t.otherServiceSteps}</Text>
+            {service.configure && (
+              <Button label={t.openServiceSetup.replace('{name}', service.name)} onPress={() => Linking.openURL(service.configure!).catch(() => {})} />
+            )}
             <View style={styles.row}>
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="https://torrentio.strem.fun/…/manifest.json"
+                placeholder="…/manifest.json"
                 placeholderTextColor={colors.muted}
                 autoCapitalize="none"
                 autoCorrect={false}
