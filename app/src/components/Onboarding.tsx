@@ -2,10 +2,11 @@
 // Shown until it is finished or skipped; Settings → More settings → "Show introduction" shows it again.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Animated, Modal, Platform, ScrollView, Text, View } from 'react-native'
+import { Animated, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { t } from '../lib/i18n'
-import { langName } from '../lib/languages'
+import { APP_LANGUAGES, t } from '../lib/i18n'
+import { englishName, langName } from '../lib/languages'
+import { LanguagePicker } from './LanguagePicker'
 import type { Settings } from '../lib/settings'
 import { Button, colors, styles } from './ui'
 
@@ -18,8 +19,9 @@ type Props = {
 
 const STEPS = 4
 
-export function Onboarding({ visible, onDone }: Props) {
+export function Onboarding({ visible, settings, onChange, onDone }: Props) {
   const [step, setStep] = useState(0)
+  const [pickingLang, setPickingLang] = useState(false)
   const finish = () => {
     setStep(0)
     onDone()
@@ -51,6 +53,20 @@ export function Onboarding({ visible, onDone }: Props) {
         </View>
 
         <ScrollView contentContainerStyle={{ padding: 24, gap: 20, flexGrow: 1, justifyContent: 'center' }}>
+          {step === 0 && (
+            // Picked from the phone's language; change it here before anything else.
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPickingLang(true)}
+              style={({ pressed }) => [styles.row, styles.selectRow, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={styles.muted}>{t.appLanguage}</Text>
+              <Text style={[styles.text, { flex: 1, textAlign: 'right', fontWeight: '700' }]}>
+                {APP_LANGUAGES.find((l) => l.key === settings.appLanguage)?.name ?? 'English'}
+              </Text>
+              <Text style={{ color: colors.muted, fontSize: 18 }}>›</Text>
+            </Pressable>
+          )}
           <Text style={[styles.muted, { textAlign: 'center', fontWeight: '700' }]}>
             {step + 1} / {STEPS}
           </Text>
@@ -69,6 +85,15 @@ export function Onboarding({ visible, onDone }: Props) {
           />
         </View>
       </SafeAreaView>
+
+      <LanguagePicker
+        visible={pickingLang}
+        title={t.appLanguage}
+        items={APP_LANGUAGES.map((l) => ({ ...l, english: englishName(l.key) }))}
+        selected={[settings.appLanguage]}
+        onPick={(key) => onChange({ appLanguage: key })}
+        onClose={() => setPickingLang(false)}
+      />
     </Modal>
   )
 }

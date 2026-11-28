@@ -225,6 +225,8 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   intro, Info/diagnostics) is under "More settings" (collapsed). Shared relay stays the default; when it answers 429
   (Cloudflare free daily limit) on /tracks (`lib/relayBusy.ts`), the main screen suggests making one's own relay.
   `SHARED_RELAY` (settings.ts) = app.json extra.relayUrl.
+- 0.8.1: new installs start in the phone's language (`phoneAppLanguage` in settings.ts via expo-localization,
+  English when the app doesn't speak it); the intro's first page has an "App language" row to change it.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Constants from 'expo-constants'
+import { getLocales } from 'expo-localization'
 import { useCallback, useEffect, useState } from 'react'
 import { normalizeLook, STANDARD_LOOK, type SubtitleBackground, type SubtitleColor, type SubtitleEdge, type SubtitleFont, type SubtitleLook } from './cast'
+import { APP_LANGUAGES } from './i18n'
 import { withEnglishFirst } from './languages'
 import type { RdAuth } from './realDebrid'
 import { OPENSUBTITLES_ADDON } from './subtitles'
@@ -40,10 +42,20 @@ const KEY = 'stremcastio.settings.v1'
 /** The relay everyone uses unless they set up their own (app.json extra.relayUrl). */
 export const SHARED_RELAY = (((Constants.expoConfig?.extra ?? {}) as { relayUrl?: string }).relayUrl ?? '').replace(/\/+$/, '')
 
+/** The phone's language when the app speaks it, else English. */
+export function phoneAppLanguage(): string {
+  try {
+    const code = getLocales()[0]?.languageCode?.toLowerCase() ?? 'en'
+    return APP_LANGUAGES.some((l) => l.key === code) ? code : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
 export function defaultSettings(): Settings {
   return {
     languages: ['en'],
-    appLanguage: 'en',
+    appLanguage: phoneAppLanguage(),
     addons: [OPENSUBTITLES_ADDON],
     relayUrl: SHARED_RELAY,
     fontScale: STANDARD_LOOK.fontScale,
