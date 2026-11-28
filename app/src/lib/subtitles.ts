@@ -11,6 +11,8 @@ export type SubtitleOption = {
   lang: string // normalised 2-letter key when known
   label: string
   source: string
+  /** Made for the same release (group/source/resolution) as the video: most likely in sync. */
+  releaseMatch?: boolean
 }
 
 export const OPENSUBTITLES_ADDON = 'https://opensubtitles-v3.strem.io'
@@ -90,8 +92,20 @@ export function stremioVideoId(imdbId: string, release: ParsedRelease): { type: 
 
 type AddonSubtitle = { id?: string; url: string; lang?: string; label?: string; name?: string; subtitleFileName?: string }
 
-async function queryAddon(base: string, type: string, id: string, filename: string): Promise<AddonSubtitle[]> {
-  const extra = filename ? `/filename=${encodeURIComponent(filename)}` : ''
+async function queryAddon(
+  base: string,
+  type: string,
+  id: string,
+  filename: string,
+  hash?: { hash: string; size: number } | null,
+): Promise<AddonSubtitle[]> {
+  // Stremio's extra args: videoHash/videoSize let OpenSubtitles find subtitles made for exactly this file.
+  const parts = [
+    hash ? `videoHash=${hash.hash}` : '',
+    hash ? `videoSize=${hash.size}` : '',
+    filename ? `filename=${encodeURIComponent(filename)}` : '',
+  ].filter(Boolean)
+  const extra = parts.length ? `/${parts.join('&')}` : ''
   const url = `${base}/subtitles/${type}/${encodeURIComponent(id)}${extra}.json`
   const data = await getJson<{ subtitles?: AddonSubtitle[] }>(url)
   return (data.subtitles ?? []).filter((s) => typeof s?.url === 'string')
@@ -102,6 +116,7 @@ export async function searchSubtitles(opts: {
   filename: string
   addons: string[]
   imdbId?: string
+  hash?: { hash: string; size: number } | null
 }): Promise<{ options: SubtitleOption[]; imdb?: { id: string; name: string }; errors: string[] }> {
   const errors: string[] = []
   const imdb = opts.imdbId ? { id: opts.imdbId, name: opts.release.title } : await lookupImdbId(opts.release)
@@ -109,7 +124,7 @@ export async function searchSubtitles(opts: {
   const { type, id } = stremioVideoId(imdb.id, opts.release)
 
   const bases = [...new Set(opts.addons.map(addonBase).filter(Boolean))]
-  const results = await Promise.allSettled(bases.map((b) => queryAddon(b, type, id, opts.filename)))
+  const results = await Promise.allSettled(bases.map((b) => queryAddon(b, type, id, opts.filename, opts.hash)))
 
   const options: SubtitleOption[] = []
   const seen = new Set<string>()
@@ -135,17 +150,46 @@ export async function searchSubtitles(opts: {
   return { options, imdb, errors }
 }
 
-/** Order: preferred languages first (in the user's order), then the rest; stable within. */
-export function rankSubtitles(options: SubtitleOption[], preferred: string[]): SubtitleOption[] {
+const GROUP = /-([a-z0-9]+)(?:\.[a-z0-9]{2,4})?$/i
+const SOURCE = /\b(blu-?ray|bdrip|brrip|bdremux|remux|web-?dl|webrip|web|hdtv|dvdrip|hdrip)\b/i
+const RES = /\b(2160p|1080p|720p|480p)\b/i
+
+function releaseTokens(name: string) {
+  const n = name.toLowerCase().replace(/[._]/g, ' ')
+  const src = n.match(SOURCE)?.[1]?.replace(/-/g, '')
+  return {
+    group: name.match(GROUP)?.[1]?.toLowerCase(),
+    source: src === 'bdrip' || src === 'brrip' || src === 'bdremux' ? 'bluray' : src === 'web' ? 'webdl' : src,
+    res: n.match(RES)?.[1],
+  }
+}
+
+/** How well a subtitle's file name fits the video's: same release group weighs most (same cut, same timing). */
+export function releaseScore(subtitleName: string, videoFilename: string): number {
+  if (!subtitleName || !videoFilename) return 0
+  const a = releaseTokens(subtitleName)
+  const b = releaseTokens(videoFilename)
+  let score = 0
+  if (a.group && b.group && a.group === b.group) score += 3
+  if (a.source && b.source && a.source === b.source) score += 2
+  if (a.res && b.res && a.res === b.res) score += 1
+  return score
+}
+
+/**
+ * Order: preferred languages first (in the user's order); within a language, subtitles made for the same release
+ * as the video first; otherwise the add-on's order (OpenSubtitles puts hash matches first).
+ */
+export function rankSubtitles(options: SubtitleOption[], preferred: string[], videoFilename = ''): SubtitleOption[] {
   const pref = preferred.map(normalizeLang)
   const rank = (o: SubtitleOption) => {
     const i = pref.indexOf(o.lang)
     return i === -1 ? pref.length : i
   }
   return options
-    .map((o, i) => ({ o, i }))
-    .sort((a, b) => rank(a.o) - rank(b.o) || a.i - b.i)
-    .map(({ o }) => o)
+    .map((o, i) => ({ o, i, score: releaseScore(o.label, videoFilename) }))
+    .sort((a, b) => rank(a.o) - rank(b.o) || b.score - a.score || a.i - b.i)
+    .map(({ o, score }) => (score >= 3 ? { ...o, releaseMatch: true } : o))
 }
 
 const SUB_EXT = /\.(srt|vtt|ass|ssa|sub)(\?|$)/i
