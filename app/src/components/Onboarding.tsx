@@ -1,16 +1,13 @@
-// First-run introduction: what the app does, then the few settings that matter, step by step.
-// Shown until it is finished or skipped; Settings → How to use can show it again.
+// First-run introduction: four pictures of the screens you'll use, with the one thing to tap lit up.
+// Shown until it is finished or skipped; Settings → More settings → "Show introduction" shows it again.
 
-import { useState } from 'react'
-import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Animated, Modal, Platform, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { APP_LANGUAGES, t } from '../lib/i18n'
-import { LANGUAGE_CHOICES, langName } from '../lib/languages'
+import { t } from '../lib/i18n'
+import { langName } from '../lib/languages'
 import type { Settings } from '../lib/settings'
-import { LanguagePicker } from './LanguagePicker'
-import { StremioAddonCard } from './StremioAddonCard'
-import { pickAddonBase } from '../lib/stremioAddon'
-import { Badge, Button, Chips, colors, styles } from './ui'
+import { Button, colors, styles } from './ui'
 
 type Props = {
   visible: boolean
@@ -21,15 +18,22 @@ type Props = {
 
 const STEPS = 4
 
-export function Onboarding({ visible, settings, onChange, onDone }: Props) {
+export function Onboarding({ visible, onDone }: Props) {
   const [step, setStep] = useState(0)
-  const [pickingLang, setPickingLang] = useState(false)
-
   const finish = () => {
     setStep(0)
     onDone()
   }
   const last = step === STEPS - 1
+  const ios = Platform.OS !== 'android'
+
+  const pages: { title: string; text: string; picture: ReactNode }[] = [
+    { title: ios ? t.tourCopyTitle : t.tourOpenTitle, text: ios ? t.tourCopy : t.tourOpen, picture: <StremioPicture ios={ios} /> },
+    { title: t.tourPasteTitle, text: t.tourPaste, picture: <PastePicture /> },
+    { title: t.tourPickTitle, text: t.tourPick, picture: <PickPicture /> },
+    { title: t.tourCastTitle, text: ios ? `${t.tourCast} ${t.tourLocalNetwork}` : t.tourCast, picture: <CastPicture /> },
+  ]
+  const page = pages[step]
 
   return (
     <Modal visible={visible} animationType="fade" presentationStyle="fullScreen" onRequestClose={finish}>
@@ -46,70 +50,13 @@ export function Onboarding({ visible, settings, onChange, onDone }: Props) {
           {!last && <Button label={t.introSkip} kind="ghost" small onPress={finish} />}
         </View>
 
-        <ScrollView contentContainerStyle={{ padding: 24, gap: 16, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
-          {step === 0 && (
-            <>
-              <View style={{ height: 40 }} />
-              <Title text={t.introWelcomeTitle} />
-              <Body text={t.introWelcome} />
-            </>
-          )}
-
-          {step === 1 && (
-            <>
-              <Title text={t.introNeedTitle} />
-              {[t.introNeedStremio, t.introNeedWifi, Platform.OS === 'ios' ? t.introNeedLocalNetwork : null, t.introNeedRd]
-                .filter((x): x is string => !!x)
-                .map((line) => (
-                  <View key={line} style={[styles.row, { alignItems: 'flex-start', gap: 10 }]}>
-                    <Text style={{ color: colors.accent, fontSize: 16, lineHeight: 23 }}>•</Text>
-                    <Text style={[styles.muted, { flex: 1, fontSize: 16, lineHeight: 23 }]}>{line}</Text>
-                  </View>
-                ))}
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <Title text={t.introLangTitle} />
-              <Body text={t.introLang} />
-              <Text style={styles.label}>{t.appLanguage}</Text>
-              <Chips
-                options={APP_LANGUAGES.map((l) => ({ value: l.key, label: l.name }))}
-                value={settings.appLanguage}
-                onChange={(key) => onChange({ appLanguage: key })}
-              />
-              <Text style={[styles.label, { marginTop: 8 }]}>{t.subtitleLanguages}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                {settings.languages.map((code, i) => (
-                  <Pressable
-                    key={code}
-                    disabled={code === 'en'}
-                    onPress={() => onChange({ languages: settings.languages.filter((l) => l !== code) })}
-                    style={[styles.row, { gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: '#242733' }]}
-                  >
-                    <Badge text={code.toUpperCase()} tone={i === 0 ? 'accent' : 'default'} />
-                    <Text style={styles.text}>{langName(code)}</Text>
-                    {code !== 'en' && <Text style={styles.muted}>✕</Text>}
-                  </Pressable>
-                ))}
-                <Button label={`+ ${t.addLanguage}`} small onPress={() => setPickingLang(true)} />
-              </View>
-            </>
-          )}
-
-          {step === 3 && (
-            <>
-              <Title text={t.introHowTitle} />
-              <Body text={Platform.OS === 'android' ? t.howToAndroid : t.howToIos} />
-              <StremioAddonCard
-                relayUrl={settings.relayUrl}
-                base={pickAddonBase({ detected: settings.detectedAddon, added: settings.streamAddons })}
-                onAddAddon={(u) => onChange({ streamAddons: [...new Set([...settings.streamAddons, u])] })}
-              />
-              <Body text={t.introHowFooter} />
-            </>
-          )}
+        <ScrollView contentContainerStyle={{ padding: 24, gap: 20, flexGrow: 1, justifyContent: 'center' }}>
+          <Text style={[styles.muted, { textAlign: 'center', fontWeight: '700' }]}>
+            {step + 1} / {STEPS}
+          </Text>
+          <Text style={{ color: colors.text, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{page.title}</Text>
+          {page.picture}
+          <Text style={[styles.muted, { fontSize: 16, lineHeight: 23, textAlign: 'center' }]}>{page.text}</Text>
         </ScrollView>
 
         <View style={[styles.row, { padding: 20, gap: 12 }]}>
@@ -122,22 +69,132 @@ export function Onboarding({ visible, settings, onChange, onDone }: Props) {
           />
         </View>
       </SafeAreaView>
-
-      <LanguagePicker
-        visible={pickingLang}
-        title={t.addLanguage}
-        items={LANGUAGE_CHOICES.filter((l) => !settings.languages.includes(l.key))}
-        onPick={(key) => onChange({ languages: [...settings.languages, key] })}
-        onClose={() => setPickingLang(false)}
-      />
     </Modal>
   )
 }
 
-function Title({ text }: { text: string }) {
-  return <Text style={{ color: colors.text, fontSize: 26, fontWeight: '800', textAlign: 'center' }}>{text}</Text>
+/** A phone-screen-like frame around a picture. */
+function Screen({ children }: { children: ReactNode }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{ borderRadius: 24, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, padding: 16, gap: 10 }}
+    >
+      {children}
+    </View>
+  )
 }
 
-function Body({ text }: { text: string }) {
-  return <Text style={[styles.muted, { fontSize: 16, lineHeight: 23, textAlign: 'center' }]}>{text}</Text>
+/** The element to tap: lit up with a pulsing purple ring. */
+function Highlight({ children }: { children: ReactNode }) {
+  const pulse = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: false }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [pulse])
+  const borderColor = pulse.interpolate({ inputRange: [0, 1], outputRange: ['rgba(123,97,255,0.5)', 'rgba(123,97,255,1)'] })
+  return (
+    <Animated.View style={{ borderWidth: 3, borderColor, borderRadius: 16, padding: 3 }}>{children}</Animated.View>
+  )
+}
+
+/** Parts of the picture you don't need to tap. */
+function Dim({ children }: { children: ReactNode }) {
+  return <View style={{ opacity: 0.35, gap: 10 }}>{children}</View>
+}
+
+function Row({ title, value }: { title: string; value?: string }) {
+  return (
+    <View style={[styles.row, { padding: 12, borderRadius: 12, backgroundColor: '#242733', gap: 10 }]}>
+      <Text style={{ color: colors.text, fontWeight: '600' }}>{title}</Text>
+      <Text style={[styles.muted, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>
+        {value ?? ''}
+      </Text>
+      <Text style={[styles.muted, { fontSize: 18 }]}>›</Text>
+    </View>
+  )
+}
+
+function PillButton({ label }: { label: string }) {
+  return (
+    <View style={{ backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 22, alignItems: 'center' }}>
+      <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 16 }}>{label}</Text>
+    </View>
+  )
+}
+
+function StremioPicture({ ios }: { ios: boolean }) {
+  return (
+    <Screen>
+      <Text style={[styles.label, { marginBottom: 2 }]}>Stremio</Text>
+      <Dim>
+        <Row title="4K · HDR" value="Torrentio" />
+      </Dim>
+      <View style={{ borderRadius: 14, backgroundColor: '#242733', padding: 6, gap: 4 }}>
+        <Dim>
+          <Text style={[styles.text, { padding: 10 }]}>{t.tourPlay}</Text>
+        </Dim>
+        <Highlight>
+          <Text style={[styles.text, { padding: 8, fontWeight: '700' }]}>{ios ? t.tourCopyMenu : t.tourOpenWith}</Text>
+        </Highlight>
+      </View>
+      <Dim>
+        <Row title="1080p · WEB-DL" value="Torrentio" />
+      </Dim>
+    </Screen>
+  )
+}
+
+function PastePicture() {
+  return (
+    <Screen>
+      <Dim>
+        <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800' }}>StremCastio</Text>
+        <Text style={styles.muted}>{t.tagline}</Text>
+      </Dim>
+      <View style={{ alignItems: 'flex-start' }}>
+        <Highlight>
+          <PillButton label={t.pasteLink} />
+        </Highlight>
+      </View>
+    </Screen>
+  )
+}
+
+function PickPicture() {
+  const en = langName('en')
+  return (
+    <Screen>
+      <Dim>
+        <View style={{ height: 90, borderRadius: 12, backgroundColor: '#242733' }} />
+        <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{t.tourExampleTitle}</Text>
+      </Dim>
+      <Highlight>
+        <View style={{ gap: 8 }}>
+          <Row title={t.audio} value={`${en} · DD+ 5.1`} />
+          <Row title={t.subtitlesTitle} value={en} />
+        </View>
+      </Highlight>
+    </Screen>
+  )
+}
+
+function CastPicture() {
+  return (
+    <Screen>
+      <Dim>
+        <View style={{ height: 90, borderRadius: 12, backgroundColor: '#242733' }} />
+        <Row title={t.subtitlesTitle} value={langName('en')} />
+      </Dim>
+      <Highlight>
+        <PillButton label={t.castButton} />
+      </Highlight>
+    </Screen>
+  )
 }

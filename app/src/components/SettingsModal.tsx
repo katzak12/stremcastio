@@ -7,12 +7,10 @@ import { APP_LANGUAGES, t } from '../lib/i18n'
 import { englishName, LANGUAGE_CHOICES, langName } from '../lib/languages'
 import { STANDARD_LOOK, type SubtitleBackground, type SubtitleColor, type SubtitleEdge, type SubtitleFont } from '../lib/cast'
 import { pingRelay } from '../lib/relay'
-import { lookFromSettings, lookToSettings, type Settings } from '../lib/settings'
+import { lookFromSettings, lookToSettings, SHARED_RELAY, type Settings } from '../lib/settings'
 import { addonBase } from '../lib/subtitles'
 import { LanguagePicker } from './LanguagePicker'
 import { RealDebridCard } from './RealDebridCard'
-import { StremioAddonCard } from './StremioAddonCard'
-import { pickAddonBase } from '../lib/stremioAddon'
 import { SubtitlePreview } from './SubtitlePreview'
 import { useOwnRelay } from './useOwnRelay'
 import { Badge, Button, Card, Chips, colors, styles } from './ui'
@@ -33,6 +31,8 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
   const [relayState, setRelayState] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle')
   const [picker, setPicker] = useState<'app' | 'subs' | null>(null)
   const [copiedDiag, setCopiedDiag] = useState(false)
+  const [showMore, setShowMore] = useState(false)
+  const usingShared = !settings.relayUrl || settings.relayUrl.replace(/\/+$/, '') === SHARED_RELAY
 
   const openDeploy = useOwnRelay(settings.relayUrl, (found) => {
     setRelayInput(found)
@@ -162,6 +162,48 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
             />
           </Card>
 
+          <Card title={t.relay}>
+            <Text style={styles.muted}>{t.relayShort}</Text>
+            <Text style={[styles.text, { color: colors.ok }]}>{usingShared ? t.relayShared : t.relayOwn}</Text>
+            {usingShared ? (
+              <>
+                <Button label={t.ownRelay} onPress={openDeploy} />
+                <Text style={[styles.muted, { fontSize: 12 }]}>{t.ownRelayHint}</Text>
+              </>
+            ) : (
+              <Button
+                label={t.useSharedRelay}
+                small
+                onPress={() => {
+                  setRelayInput(SHARED_RELAY)
+                  onChange({ relayUrl: SHARED_RELAY })
+                }}
+              />
+            )}
+          </Card>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowMore((v) => !v)}
+            style={({ pressed }) => [styles.row, { justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 4 }, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={[styles.text, { color: colors.accent }]}>{t.moreSettings}</Text>
+            <Text style={{ color: colors.muted, fontSize: 18 }}>{showMore ? '⌃' : '⌄'}</Text>
+          </Pressable>
+
+          {showMore && (
+            <>
+          <Card title={t.playback}>
+            <View style={[styles.row, { justifyContent: 'space-between' }]}>
+              <Text style={[styles.text, { flex: 1 }]}>{t.autoNext}</Text>
+              <Switch
+                value={settings.autoNext}
+                onValueChange={(v) => onChange({ autoNext: v })}
+                trackColor={{ true: colors.accent, false: '#2C303C' }}
+              />
+            </View>
+          </Card>
+
           <Card title={t.addons}>
             <Text style={styles.muted}>{t.addonHint}</Text>
             {settings.addons.map((a) => (
@@ -201,14 +243,6 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
           </Card>
 
           <Card title={t.streamAddons}>
-            <View style={[styles.row, { justifyContent: 'space-between' }]}>
-              <Text style={[styles.text, { flex: 1 }]}>{t.autoNext}</Text>
-              <Switch
-                value={settings.autoNext}
-                onValueChange={(v) => onChange({ autoNext: v })}
-                trackColor={{ true: colors.accent, false: '#2C303C' }}
-              />
-            </View>
             <Text style={styles.muted}>{t.streamAddonHint}</Text>
             {settings.streamAddons.map((a) => (
               <View key={a} style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -244,14 +278,7 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
 
           <RealDebridCard rdAuth={settings.rdAuth} onChange={(rdAuth) => onChange({ rdAuth })} />
 
-          <StremioAddonCard
-            relayUrl={settings.relayUrl}
-            base={pickAddonBase({ detected: settings.detectedAddon, added: settings.streamAddons })}
-            onAddAddon={(u) => onChange({ streamAddons: [...new Set([...settings.streamAddons, u])] })}
-          />
-
-          <Card title={t.relay}>
-            <Text style={styles.muted}>{t.relayHint}</Text>
+          <Card title={t.relayAddress}>
             <TextInput
               style={styles.input}
               placeholder="https://stremcastio-relay.example.workers.dev"
@@ -268,12 +295,9 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
               {relayState === 'ok' && <Text style={{ color: colors.ok }}>✓ {t.relayOk}</Text>}
               {relayState === 'fail' && <Text style={{ color: colors.danger }}>✕ {t.relayFail}</Text>}
             </View>
-            <Button label={t.ownRelay} onPress={openDeploy} />
-            <Text style={[styles.muted, { fontSize: 12 }]}>{t.ownRelayHint}</Text>
           </Card>
 
           <Card title={t.howTo}>
-            <Text style={styles.muted}>{Platform.OS === 'android' ? t.howToAndroid : t.howToIos}</Text>
             <Button label={t.showIntro} small onPress={() => onChange({ onboarded: false })} />
           </Card>
 
@@ -297,6 +321,8 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
               }}
             />
           </Card>
+            </>
+          )}
         </ScrollView>
       </SafeAreaView>
 

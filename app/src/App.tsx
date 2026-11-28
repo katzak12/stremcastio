@@ -19,7 +19,6 @@ import GoogleCast, {
 } from 'react-native-google-cast'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Onboarding } from './components/Onboarding'
-import { StremioAddonCard } from './components/StremioAddonCard'
 import { useOwnRelay } from './components/useOwnRelay'
 import { SettingsModal } from './components/SettingsModal'
 import { Badge, Button, Card, Chips, colors, styles } from './components/ui'
@@ -32,12 +31,12 @@ import { langName, normalizeLang } from './lib/languages'
 import { fetchDetails, formatClock, formatRuntime, type MediaDetails } from './lib/meta'
 import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, type RdStream } from './lib/realDebrid'
 import { isRemote, relayVttUrl, uploadLocalSubtitle } from './lib/relay'
+import { onRelayBusy } from './lib/relayBusy'
 import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
 import { clearResume, getResume, saveResume } from './lib/resume'
 import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
-import { lookFromSettings, useSettings } from './lib/settings'
+import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
 import { describeStream, extractUrl, idFromStremio, sameMediaUrl, type StreamInfo } from './lib/stream'
-import { pickAddonBase } from './lib/stremioAddon'
 import { checkForUpdate, type Update } from './lib/updates'
 import { lastError, saveError } from './lib/crashLog'
 import { remoteOsHash } from './lib/osHash'
@@ -404,6 +403,13 @@ function Main() {
 
   const look: SubtitleLook | null = settings ? lookFromSettings(settings) : null
   const openDeploy = useOwnRelay(settings?.relayUrl ?? '', (url) => update({ relayUrl: url }))
+  // The shared relay hit its daily limit: suggest making one's own (shown only to people on the shared one).
+  const [relayBusy, setRelayBusy] = useState(false)
+  useEffect(() => {
+    onRelayBusy(() => setRelayBusy(true))
+    return () => onRelayBusy(null)
+  }, [])
+  const onSharedRelay = !!settings?.relayUrl && settings.relayUrl.replace(/\/+$/, '') === SHARED_RELAY
 
   // ---------- Real-Debrid streaming (other spoken language, or audio the TV can't play) ----------
 
@@ -1266,9 +1272,9 @@ function Main() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
-        {!settings.relayUrl && settings.onboarded && (
+        {((!settings.relayUrl && settings.onboarded) || (relayBusy && onSharedRelay)) && (
           <Card title={t.relay}>
-            <Text style={styles.muted}>{t.relayNeeded}</Text>
+            <Text style={styles.muted}>{settings.relayUrl ? t.relayBusy : t.relayNeeded}</Text>
             <Button label={t.ownRelay} kind="primary" onPress={openDeploy} />
             <Text style={[styles.muted, { fontSize: 12 }]}>{t.ownRelayHint}</Text>
           </Card>
@@ -1670,13 +1676,6 @@ function Main() {
           <Card title={t.howTo}>
             <Text style={styles.muted}>{Platform.OS === 'android' ? t.howToAndroid : t.howToIos}</Text>
           </Card>
-        )}
-        {!stream && (
-          <StremioAddonCard
-            relayUrl={settings.relayUrl}
-            base={pickAddonBase({ detected: settings.detectedAddon, added: settings.streamAddons })}
-            onAddAddon={(u) => update({ streamAddons: [...new Set([...settings.streamAddons, u])] })}
-          />
         )}
       </ScrollView>
 

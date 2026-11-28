@@ -57,14 +57,6 @@ Step-by-step instructions (Dutch and English): [INSTALL.md](INSTALL.md).
 
 You can also open `stremcastio://cast?url=<stream>&sub=<subtitle>` from Shortcuts or other apps.
 
-## Cast button in Stremio
-
-The relay also serves a tiny Stremio add-on (the same install link for everyone: `<relay>/stremio/manifest.json`;
-the app installs it from **Settings → Cast button in Stremio**). It adds one **Cast to TV** entry to every film and
-episode. Tapping it opens `<relay>/open`, a page that hands the title to the app (`stremcastio://pick?type=…&id=…`).
-The app then asks your own stream add-on (Torrentio, remembered from a stream you cast, or pasted once) for streams,
-from the phone, and shows them best first. The relay never talks to Torrentio and never sees a debrid key.
-
 ## The relay (nothing to set up)
 
 Subtitles need a small converter, the relay: Chromecast only shows WebVTT served with CORS. The app uses a shared
