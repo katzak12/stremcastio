@@ -39,6 +39,8 @@ import { lookFromSettings, useSettings } from './lib/settings'
 import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib/stream'
 import { pickAddonBase } from './lib/stremioAddon'
 import { checkForUpdate, type Update } from './lib/updates'
+import { lastError, saveError } from './lib/crashLog'
+import { Component, type ErrorInfo } from 'react'
 import { lookupImdbId, rankSubtitles, searchSubtitles, stremioVideoId, type SubtitleOption } from './lib/subtitles'
 
 type SearchState = { status: 'idle' | 'searching' | 'done'; message?: string }
@@ -58,13 +60,38 @@ type NextUp =
 const NONE = 'none'
 const SYNC_STEP_MS = 250
 const ICON_SIZE = 32
+const LONG_PAUSE_MS = 10 * 60000
+const STUCK_MS = 25000
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <Main />
+      <ErrorBoundary>
+        <Main />
+      </ErrorBoundary>
     </SafeAreaProvider>
   )
+}
+
+/** A rendering error shows a message with "Try again" instead of closing the app; the error is saved for Info. */
+class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    saveError(new Error(`${error.message}\n${(info.componentStack ?? '').split('\n').slice(0, 4).join('\n')}`), 'render')
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t.somethingWrong}</Text>
+        <Text style={[styles.muted, { textAlign: 'center' }]}>{t.somethingWrongHint}</Text>
+        <Button label={t.tryAgain} kind="primary" onPress={() => this.setState({ failed: false })} />
+      </View>
+    )
+  }
 }
 
 function Main() {
@@ -170,6 +197,10 @@ function Main() {
   }, [])
 
   const [updateInfo, setUpdateInfo] = useState<Update | null>(null)
+  const [savedError, setSavedError] = useState<string | null>(null)
+  useEffect(() => {
+    lastError().then(setSavedError)
+  }, [])
   useEffect(() => {
     checkForUpdate(Constants.expoConfig?.version ?? '0').then(setUpdateInfo)
   }, [])
@@ -925,6 +956,44 @@ function Main() {
     ])
   }
   const playbackRate = mediaStatus?.playbackRate ?? 1
+
+  // ---------- long pauses ----------
+  // After a long pause the stream link may have expired or the source dropped the connection, and the TV then
+  // loads forever. So: play after a long pause = load the video again (fresh link) at the same spot, and if the
+  // TV is stuck loading for a while, do the same by itself.
+  const pausedAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (playerState === MediaPlayerState.PAUSED) pausedAt.current ??= Date.now()
+    else if (playerState === MediaPlayerState.PLAYING) pausedAt.current = null
+  }, [playerState])
+  const resumeOrReload = async () => {
+    if (!client) return
+    const longPause = pausedAt.current != null && Date.now() - pausedAt.current > LONG_PAUSE_MS
+    if (longPause && isPlayingOurs && stream) {
+      pausedAt.current = null
+      const pos = (await client.getStreamPosition().catch(() => null)) ?? position ?? 0
+      loadOnTv(pos)
+      return
+    }
+    client.play().catch(() => {})
+  }
+  const stuckSince = useRef<number | null>(null)
+  const lastUnstick = useRef(0)
+  useEffect(() => {
+    const loading = playerState === MediaPlayerState.BUFFERING || playerState === MediaPlayerState.LOADING
+    if (!loading || !isPlayingOurs || !client || !stream) {
+      stuckSince.current = null
+      return
+    }
+    stuckSince.current ??= Date.now()
+    const timer = setTimeout(async () => {
+      if (Date.now() - lastUnstick.current < 2 * 60000) return
+      lastUnstick.current = Date.now()
+      const pos = (await client.getStreamPosition().catch(() => null)) ?? position ?? 0
+      loadOnTv(pos)
+    }, STUCK_MS)
+    return () => clearTimeout(timer)
+  }, [playerState, isPlayingOurs, client, stream])
   const [remoteSection, setRemoteSection] = useState<'audio' | 'subs' | 'next' | 'sleep' | null>(null)
   const toggleSection = (k: 'audio' | 'subs' | 'next' | 'sleep') => setRemoteSection((cur) => (cur === k ? null : k))
   const subtitleName = (o: SubtitleOption) => {
@@ -1221,7 +1290,7 @@ function Main() {
                   label={isPaused ? '▶' : '❚❚'}
                   size={88}
                   primary
-                  onPress={() => (isPaused ? client?.play() : client?.pause())}
+                  onPress={() => (isPaused ? resumeOrReload() : client?.pause())}
                 />
                 <RoundButton label="+10" size={64} onPress={() => seekBy(10)} />
                 <RoundButton label="+30" size={56} onPress={() => seekBy(30)} />
@@ -1413,7 +1482,7 @@ function Main() {
           </View>
           <Pressable
             accessibilityLabel={isPaused ? t.play : t.pause}
-            onPress={() => (isPaused ? client?.play() : client?.pause())}
+            onPress={() => (isPaused ? resumeOrReload() : client?.pause())}
             hitSlop={10}
             style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
           >
@@ -1454,6 +1523,7 @@ function Main() {
           `TV URL: ${tvContentUrl ? tvContentUrl.slice(0, 90) : '—'}`,
           `Sent: ${lastCastUrl.current?.url.slice(0, 90) ?? '—'}`,
           `Ours: ${isPlayingOurs ? 'yes' : 'no'} (url ${tvReportsOurs ? 'match' : 'no match'}, cast ${weCast && weCast === stream?.url ? 'yes' : 'no'})`,
+          savedError ? `Last error: ${savedError}` : 'Last error: —',
         ].join('\n')}
       />
     </SafeAreaView>

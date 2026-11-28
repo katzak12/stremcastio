@@ -179,7 +179,15 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   same time into one cue (lines in start/file order). Separate overlapping cues made the Chromecast stack the later
   one ABOVE the earlier one (Guus: "the second line goes above"). Partial overlaps are split into segments; cues with
   different placement (line:0 signs) stay apart. The /vtt cache key includes CONVERT_VERSION (bump it whenever the
-  conversion changes).
+  conversion changes). Guus then asked how two-line subtitles should sit: bottom-anchored, growing upward, is the
+  standard (Netflix/BBC/WebVTT); nothing changed.
+- 0.6.4 (Guus: after a long pause it keeps loading forever; picking another source of the same film after "continue
+  watching" seems to crash): play after a pause > 10 min (`resumeOrReload`, remote + bar buttons) loads the video
+  again at the same spot (fresh link) instead of client.play(); a watchdog reloads at the current position when the TV
+  is BUFFERING/LOADING for 25 s (at most every 2 min). Crash diagnosis: `lib/crashLog.ts` records fatal JS errors
+  (ErrorUtils global handler, installed in index.ts) and an ErrorBoundary around Main shows "Something went wrong /
+  Try again" instead of closing; the last error shows in Settings → Info ("Last error: …"). The crash cause itself is
+  not known yet: ask Guus for that Info screenshot.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
