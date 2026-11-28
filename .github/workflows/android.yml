@@ -108,11 +108,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="${RELEASE_TAG#v}" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md || true
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             # Creates the tag on the commit we just built if it does not exist yet. Codemagic may create
             # the same release at the same moment; ignore an "already exists" error.
-            gh release create "$RELEASE_TAG" --target "$(git rev-parse HEAD)" --title "StremCastio ${RELEASE_TAG#v}" --notes "" || true
+            gh release create "$RELEASE_TAG" --target "$(git rev-parse HEAD)" --title "StremCastio ${RELEASE_TAG#v}" --notes-file notes.md || true
           fi
+          [ -s notes.md ] && gh release edit "$RELEASE_TAG" --notes-file notes.md || true
           for i in 1 2 3 4; do
             gh release upload "$RELEASE_TAG" StremCastio.apk --clobber && exit 0
             echo "Upload failed (attempt $i), retrying…"; sleep $((i * 10))
