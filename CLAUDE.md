@@ -175,6 +175,11 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   Arabic, Hebrew, Greek, CJK; or words like French/Deutsch), else "und", shown as "Unknown language". An explicit tag
   is never overridden (Russian releases name the English track "Оригинал"). streamInfo: "ENG" next to SUB(S)/SRT/SDH
   is ignored (subtitles), and a Cyrillic release name adds Russian/Ukrainian.
+- Relay (2026-11-28, no app release needed): `mergeOverlaps` in convert.ts turns subtitles that are on screen at the
+  same time into one cue (lines in start/file order). Separate overlapping cues made the Chromecast stack the later
+  one ABOVE the earlier one (Guus: "the second line goes above"). Partial overlaps are split into segments; cues with
+  different placement (line:0 signs) stay apart. The /vtt cache key includes CONVERT_VERSION (bump it whenever the
+  conversion changes).
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
