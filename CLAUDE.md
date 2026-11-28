@@ -203,6 +203,14 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   calls startSession(remembered TV) itself (after 1 s, then every 6 s); joining a TV that runs our receiver attaches
   without stopping playback. Connected without media status → requestStatus. Tapping the bar while reconnecting
   retries; its play button is a spinner then.
+- 0.7.2 (Guus: saw no next episode at all): streams picked via the Stremio entry now keep the Stremio id
+  (`idFromStremio` → StreamInfo.imdbId/season/episode), so the IMDb lookup no longer guesses from the file name.
+  The app can start the next episode itself (`playNextEpisode`: the prepared queue stream, else findEpisodeStream →
+  acceptStream, then loadOnTv(0) once subtitles + audio tracks are in, max 15 s): remote's "Up next" shows whenever
+  Cinemeta knows a next episode, with "Play now"; when an episode ends (IDLE FINISHED) and the TV didn't move on, a
+  10 s countdown card (`NextCountdown`, Play now / Cancel) replaces the bar (needs autoNext on, sleep timer off).
+  The bar's reconnect grace ends when the TV is connected and IDLE (video ended/stopped is not a dropped connection).
+  Setting "Play the next episode automatically" lives in Settings → Stream add-ons.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

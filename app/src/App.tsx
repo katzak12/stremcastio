@@ -36,7 +36,7 @@ import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, listStr
 import { clearResume, getResume, saveResume } from './lib/resume'
 import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
 import { lookFromSettings, useSettings } from './lib/settings'
-import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib/stream'
+import { describeStream, extractUrl, idFromStremio, sameMediaUrl, type StreamInfo } from './lib/stream'
 import { pickAddonBase } from './lib/stremioAddon'
 import { checkForUpdate, type Update } from './lib/updates'
 import { lastError, saveError } from './lib/crashLog'
@@ -162,7 +162,15 @@ function Main() {
   const position = useStreamPosition(1)
 
   // One IMDb lookup per stream, shared by the subtitle search and the artwork/rating.
-  const imdbLookup = useMemo(() => (stream ? lookupImdbId(stream).catch(() => null) : null), [stream])
+  const imdbLookup = useMemo(
+    () =>
+      stream
+        ? stream.imdbId
+          ? Promise.resolve({ id: stream.imdbId, name: stream.title })
+          : lookupImdbId(stream).catch(() => null)
+        : null,
+    [stream],
+  )
 
   useEffect(() => {
     setDetails(null)
@@ -281,7 +289,9 @@ function Main() {
   } | null>(null)
   const settingsRef = useRef(settings)
   settingsRef.current = settings
+  const pickedId = useRef<string | null>(null)
   const openStreamPicker = useCallback(async (pick: { type: 'movie' | 'series'; id: string }) => {
+    pickedId.current = pick.id
     const s = settingsRef.current
     const addons = [...(s?.streamAddons ?? []), s?.detectedAddon].filter((a): a is string => !!a)
     if (addons.length === 0) return setPicker({ status: 'noaddon', streams: [] })
@@ -755,7 +765,7 @@ function Main() {
     const next = details?.nextEpisode
     if (!next || !settings.autoNext || sleep !== 'off' || preparedFor.current === stream.url) return
     preparedFor.current = stream.url
-    const label = `S${String(next.season).padStart(2, '0')}E${String(next.episode).padStart(2, '0')}${next.name ? ` · ${next.name}` : ''}`
+    const label = episodeLabel(next)
     const addons = [...settings.streamAddons, addonFromStreamUrl(stream.url)].filter((a): a is string => !!a)
     if (addons.length === 0) {
       setNextUp({ status: 'noaddon', label })
@@ -780,6 +790,7 @@ function Main() {
           year: stream.year,
           season: next.season,
           episode: next.episode,
+          imdbId,
         }
 
         // Subtitle: the same language and source as now (made for this release first), else the first preferred language.
@@ -861,6 +872,92 @@ function Main() {
     setNextUp({ status: 'idle' })
     if (client) activateSubtitles(client, nextUp.subtitleKey !== NONE, look ?? undefined)
   }, [tvUrl, nextUp, client])
+
+  // ---------- playing the next episode ourselves ----------
+  // The queued episode doesn't start on every TV, and the queue is gone when the app reloads the video. So
+  // the app can also start the next episode itself: from the remote ("Play now"), or when an episode ends
+  // with a 10-second countdown on the phone.
+
+  /** The stream we just switched to and still have to cast, once its subtitles and audio tracks are known. */
+  const castNextFor = useRef<string | null>(null)
+  const playNextEpisode = useCallback(async () => {
+    setEndCountdown(null)
+    if (!stream || !settings) return
+    if (nextUp.status === 'ready') {
+      castNextFor.current = nextUp.stream.url
+      acceptStream(nextUp.stream.url, [], undefined, nextUp.stream)
+      return
+    }
+    const next = details?.nextEpisode
+    if (!next || !imdbId) return
+    const label = episodeLabel(next)
+    const addons = [...settings.streamAddons, settings.detectedAddon, addonFromStreamUrl(stream.url)].filter((a): a is string => !!a)
+    if (addons.length === 0) return setNextUp({ status: 'noaddon', label })
+    setNextUp({ status: 'preparing', label })
+    try {
+      const candidate = await findEpisodeStream({ addons, imdbId, season: next.season, episode: next.episode, currentFilename: stream.filename })
+      if (!candidate) return setNextUp({ status: 'notfound', label })
+      castNextFor.current = candidate.url
+      acceptStream(candidate.url, [], undefined, {
+        ...(candidate.filename ? { filename: candidate.filename } : {}),
+        title: stream.title,
+        year: stream.year,
+        imdbId,
+        season: next.season,
+        episode: next.episode,
+      })
+    } catch {
+      setNextUp({ status: 'notfound', label })
+    }
+  }, [stream, settings, nextUp, details, imdbId, acceptStream])
+
+  // Cast the new episode once its subtitle search and audio tracks are in (or after 15 s regardless).
+  const subsSettled = search.status === 'done' || !settings?.autoSearch
+  const audioSettled = !stream || fileAudio.url !== stream.url ? !settings?.relayUrl || !stream || !isRemote(stream.url) : !fileAudio.loading
+  useEffect(() => {
+    if (!stream || castNextFor.current !== stream.url || !client || !connected) return
+    const go = () => {
+      if (castNextFor.current !== stream.url) return
+      castNextFor.current = null
+      loadOnTv(0)
+    }
+    if (subsSettled && audioSettled) {
+      go()
+      return
+    }
+    const timer = setTimeout(go, 15000)
+    return () => clearTimeout(timer)
+  }, [stream, client, connected, subsSettled, audioSettled, loadOnTv])
+
+  // An episode ended and the TV didn't move on by itself: count down 10 s, then play the next one.
+  const [endCountdown, setEndCountdown] = useState<number | null>(null)
+  const lastPlayedOurs = useRef<string | null>(null)
+  useEffect(() => {
+    if (isPlayingOurs && stream) lastPlayedOurs.current = stream.url
+  }, [isPlayingOurs, stream])
+  useEffect(() => {
+    if (tvPlayerState !== MediaPlayerState.IDLE || tvIdleReason !== MediaPlayerIdleReason.FINISHED) return
+    if (!stream || lastPlayedOurs.current !== stream.url) return
+    lastPlayedOurs.current = null
+    if (!details?.nextEpisode || !settings?.autoNext || sleep !== 'off') return
+    setEndCountdown(10)
+  }, [tvPlayerState, tvIdleReason, stream, details, settings?.autoNext, sleep])
+  const tvActiveRef = useRef(false)
+  useEffect(() => {
+    if (endCountdown == null) return
+    if (endCountdown <= 0) {
+      setEndCountdown(null)
+      // The TV started the queued episode after all: nothing to do.
+      if (!tvActiveRef.current) playNextEpisode()
+      return
+    }
+    const timer = setTimeout(() => setEndCountdown((n) => (n == null ? null : n - 1)), 1000)
+    return () => clearTimeout(timer)
+  }, [endCountdown, playNextEpisode])
+  // Moved to another video (the queue did its job, or the user picked something): stop counting.
+  useEffect(() => {
+    setEndCountdown(null)
+  }, [stream?.url])
 
   // ---------- sleep timer ----------
 
@@ -960,6 +1057,7 @@ function Main() {
   const tvMeta = mediaStatus?.mediaInfo?.metadata as { title?: string; images?: { url: string }[] } | undefined
   const tvActive = connected && !!mediaStatus?.mediaInfo && playerState != null && playerState !== MediaPlayerState.IDLE
   const playingNow = isPlayingOurs || tvActive
+  tvActiveRef.current = tvActive
   // Coming back from the background, the connection drops for a moment: keep the bar for a while.
   const [barGrace, setBarGrace] = useState(false)
   useEffect(() => {
@@ -968,10 +1066,15 @@ function Main() {
       return
     }
     if (!barGrace) return
+    // The video ended or was stopped on the TV: that's not a dropped connection.
+    if (connected && tvPlayerState === MediaPlayerState.IDLE) {
+      setBarGrace(false)
+      return
+    }
     const timer = setTimeout(() => setBarGrace(false), 30000)
     return () => clearTimeout(timer)
-  }, [playingNow, barGrace])
-  const showBar = playingNow || (barGrace && castState !== CastState.NO_DEVICES_AVAILABLE)
+  }, [playingNow, barGrace, connected, tvPlayerState])
+  const showBar = endCountdown == null && (playingNow || (barGrace && castState !== CastState.NO_DEVICES_AVAILABLE))
   const barReconnecting = showBar && !playingNow
 
   // Back from the background the Cast session is often gone, and the SDK doesn't always rejoin by itself
@@ -1329,7 +1432,7 @@ function Main() {
               silentOnTv={!rdAvailableFor(c.url) && !!unsupportedAudio(`${c.filename ?? ''} ${c.label}`)}
               onPress={() => {
                 setPicker(null)
-                acceptStream(c.url, [], undefined, c.filename ? { filename: c.filename } : undefined)
+                acceptStream(c.url, [], undefined, { ...(c.filename ? { filename: c.filename } : {}), ...idFromStremio(pickedId.current) })
               }}
             />
           ))}
@@ -1468,10 +1571,10 @@ function Main() {
                   </Section>
                 )}
 
-                {nextUp.status !== 'idle' && (
+                {(nextUp.status !== 'idle' || details?.nextEpisode) && (
                   <Section
                     title={t.upNext}
-                    value={nextUp.label ?? ''}
+                    value={nextUp.label ?? (details?.nextEpisode ? episodeLabel(details.nextEpisode) : '')}
                     open={remoteSection === 'next'}
                     onToggle={() => toggleSection('next')}
                   >
@@ -1483,8 +1586,8 @@ function Main() {
                     )}
                     {nextUp.status === 'notfound' && <Text style={styles.muted}>{t.nextNotFound}</Text>}
                     {nextUp.status === 'noaddon' && <Text style={styles.muted}>{t.nextNeedsAddon}</Text>}
-                    {nextUp.status === 'ready' && (
-                      <Button label={t.playNow} small onPress={() => client?.queueNext()} />
+                    {nextUp.status !== 'preparing' && nextUp.status !== 'noaddon' && (
+                      <Button label={t.playNow} small onPress={playNextEpisode} />
                     )}
                   </Section>
                 )}
@@ -1597,7 +1700,16 @@ function Main() {
         </Pressable>
       )}
 
-      {stream && !isPlayingOurs && !(showBar && !playingNow) && (
+      {endCountdown != null && details?.nextEpisode && (
+        <NextCountdown
+          label={episodeLabel(details.nextEpisode)}
+          seconds={endCountdown}
+          onPlay={playNextEpisode}
+          onCancel={() => setEndCountdown(null)}
+        />
+      )}
+
+      {endCountdown == null && stream && !isPlayingOurs && !(showBar && !playingNow) && (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28 }}>
           <Button
             label={
@@ -1634,6 +1746,38 @@ function Main() {
       />
     </SafeAreaView>
   )
+}
+
+function NextCountdown({ label, seconds, onPlay, onCancel }: { label: string; seconds: number; onPlay: () => void; onCancel: () => void }) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 16,
+        right: 16,
+        bottom: 28,
+        borderRadius: 18,
+        backgroundColor: '#242733',
+        borderWidth: 1,
+        borderColor: colors.accent,
+        padding: 14,
+        gap: 10,
+      }}
+    >
+      <Text style={[styles.muted, { fontSize: 12 }]}>{t.nextEpisode}</Text>
+      <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>
+        {label}
+      </Text>
+      <View style={styles.row}>
+        <Button label={`${t.playNow} (${seconds})`} kind="primary" style={{ flex: 1 }} onPress={onPlay} />
+        <Button label={t.cancel} onPress={onCancel} />
+      </View>
+    </View>
+  )
+}
+
+function episodeLabel(next: { season: number; episode: number; name?: string }): string {
+  return `S${String(next.season).padStart(2, '0')}E${String(next.episode).padStart(2, '0')}${next.name ? ` · ${next.name}` : ''}`
 }
 
 function SubtitleRow(props: { active: boolean; onPress: () => void; lang: string; title: string; subtitle?: string }) {

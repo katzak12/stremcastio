@@ -41,3 +41,11 @@ test('rankStreams: cached first, then add-on order; silent audio down without Re
   assert.deepEqual(rankStreams(streams, { canFixAudio: true }).map((c) => c.url), ['https://a/2', 'https://a/3', 'https://a/1'])
   assert.deepEqual(rankStreams(streams, { canFixAudio: false }).map((c) => c.url), ['https://a/3', 'https://a/2', 'https://a/1'])
 })
+
+import { idFromStremio } from '../src/lib/stream'
+test('idFromStremio reads the IMDb id and episode from a Stremio video id', () => {
+  assert.deepEqual(idFromStremio('tt0944947:2:5'), { imdbId: 'tt0944947', season: 2, episode: 5 })
+  assert.deepEqual(idFromStremio('tt1375666'), { imdbId: 'tt1375666' })
+  assert.deepEqual(idFromStremio(null), {})
+  assert.deepEqual(idFromStremio('kitsu:1'), {})
+})
