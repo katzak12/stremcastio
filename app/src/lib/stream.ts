@@ -13,6 +13,8 @@ export type StreamInfo = ParsedRelease & {
   contentType: string;
   /** Streams served from the phone itself (Stremio's local torrent server) can't be reached by the TV. */
   isLocalOnly: boolean;
+  /** Known from Stremio ("Cast to TV" entry): no need to guess the title from the file name. */
+  imdbId?: string;
 };
 
 const VIDEO_EXT = /\.(mkv|mp4|m4v|mov|avi|webm|ts|m2ts|m3u8|mpd|wmv|flv)$/i;
@@ -174,4 +176,11 @@ export function sameMediaUrl(a: string | null | undefined, b: string | null | un
     return out
   }
   return norm(a) === norm(b)
+}
+
+/** "tt0944947:2:5" (a Stremio video id) -> what it tells about the stream. */
+export function idFromStremio(id: string | null | undefined): { imdbId?: string; season?: number; episode?: number } {
+  const m = /^(tt\d+)(?::(\d+):(\d+))?$/.exec(id ?? '')
+  if (!m) return {}
+  return m[2] ? { imdbId: m[1], season: Number(m[2]), episode: Number(m[3]) } : { imdbId: m[1] }
 }
