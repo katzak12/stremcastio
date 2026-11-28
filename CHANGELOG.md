@@ -3,6 +3,12 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-11-28
+First stable version: everything from 0.8.0 to 0.8.2, tested where possible, plus:
+### Fixed
+- Android: opening a stream from Stremio as external player now passes the title and subtitles to the app.
+- iPhone: the "copied link" card only appears for a newly copied link (the code for this was missing from the builds).
+
 ## [0.8.2] - 2026-11-28
 ### Added
 - Stream add-ons: pick Torrentio, AIOStreams, Comet or MediaFusion from a list, open its setup page and paste your link.

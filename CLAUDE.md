@@ -232,6 +232,15 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   three) and a paste field for the personal manifest link; the auto-detected Torrentio add-on is listed too
   ("found automatically", removable). Cached-on-debrid detection also accepts ⚡ (Comet/MediaFusion/AIOStreams).
   Guus also named "SELection": not found; SEL is AIOStreams' stream filter language.
+- 0.9.0 (first "stable", 2026-11-28): found while testing: app/.gitignore had `android/` and `ios/`, which also
+  ignored app/modules/*/android and */ios, so modules/pasteboard-state/ios (Swift) and modules/intent-extras/android
+  (Kotlin) were never in git or in any build (both JS wrappers fall back to null). Now `/android/` and `/ios/`; the
+  Kotlin IntentExtrasModule was written anew (getInitialIntent + onIntent via OnNewIntent; extras → string / string[]).
+  Live-tested from the container: relay /health, /vtt (CORS, offset, mergeOverlaps, line:0, italics), /upload,
+  /tracks on a real MKV; Cinemeta next episode (incl. season change and last episode); IMDb lookup from file names;
+  OpenSubtitles v3 search; expo prebuild for iOS/Android (Cast options, Info.plist, URL schemes, autolinking).
+  v0.8.1/v0.8.2 releases were never created: `gh release create` got HTTP 403 "Resource not accessible by
+  integration" (cause unknown; v0.8.0 minutes earlier worked).
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
