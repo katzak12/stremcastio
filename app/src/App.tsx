@@ -221,6 +221,8 @@ function Main() {
     }
   }, [stream, settings?.relayUrl])
 
+  const rdAvailableFor = (url: string) => !!settings?.rdAuth || !!rdKeyFromStreamUrl(url)
+
   // "Cast to TV" from Stremio: find the streams on the phone (the user's own add-on), let them pick one.
   const [picker, setPicker] = useState<{
     status: 'loading' | 'ready' | 'none' | 'noaddon'
@@ -1151,16 +1153,15 @@ function Main() {
           {picker?.status === 'none' && <Text style={styles.muted}>{t.noStreamsFound}</Text>}
           {picker?.status === 'noaddon' && <Text style={styles.muted}>{t.pickNeedsAddon}</Text>}
           {picker?.streams.slice(0, 25).map((c, i) => (
-            <SubtitleRow
+            <StreamRow
               key={c.url}
-              active={false}
+              index={i + 1}
+              candidate={c}
+              silentOnTv={!rdAvailableFor(c.url) && !!unsupportedAudio(`${c.filename ?? ''} ${c.label}`)}
               onPress={() => {
                 setPicker(null)
                 acceptStream(c.url, [], undefined, c.filename ? { filename: c.filename } : undefined)
               }}
-              lang={i === 0 ? '1' : String(i + 1)}
-              title={c.label}
-              subtitle={c.filename}
             />
           ))}
         </Sheet>
@@ -1605,6 +1606,43 @@ function CastIcon({ onPress }: { onPress: () => void }) {
       <View pointerEvents="none">
         <CastButton style={{ width: ICON_SIZE, height: ICON_SIZE, tintColor: colors.text }} />
       </View>
+    </Pressable>
+  )
+}
+
+/** One stream in the picker: quality, audio, languages and size on separate lines, then the file name. */
+function StreamRow({ index, candidate, silentOnTv, onPress }: { index: number; candidate: StreamCandidate; silentOnTv: boolean; onPress: () => void }) {
+  const d = candidate.details
+  const quality = [d?.resolution, ...(d?.hdr ?? []), d?.source].filter(Boolean).join(' · ')
+  const langs = (d?.languages ?? []).map((l) => (l === 'multi' ? t.multiLanguage : langName(l))).join(', ')
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [{ padding: 12, borderRadius: 12, backgroundColor: '#1B1E27', gap: 4, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
+        <View style={[styles.row, { gap: 8, flex: 1 }]}>
+          <Badge text={String(index)} tone={index === 1 ? 'accent' : 'default'} />
+          <Text style={{ color: colors.text, fontWeight: '700', flexShrink: 1 }}>{quality || t.unknownQuality}</Text>
+        </View>
+        {d?.size ? <Text style={[styles.muted, { fontSize: 13 }]}>{d.size}</Text> : null}
+      </View>
+      {d?.audio.length ? (
+        <Text style={[styles.text, { fontSize: 14 }]}>
+          {t.audio}: {d.audio.join(' · ')}
+          {silentOnTv ? <Text style={{ color: colors.warn }}>{`  (${t.audioNoSound})`}</Text> : null}
+        </Text>
+      ) : null}
+      {langs ? (
+        <Text style={[styles.text, { fontSize: 14 }]}>
+          {t.spokenLanguages}: {langs}
+        </Text>
+      ) : null}
+      <Text style={[styles.muted, { fontSize: 12 }]}>
+        {d?.cached ? `${t.readyNow} · ` : ''}
+        {candidate.filename ?? candidate.label}
+      </Text>
     </Pressable>
   )
 }
