@@ -198,6 +198,11 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   `modules/pasteboard-state` (Swift, UIPasteboard.changeCount, no paste prompt; autolinking verified with
   expo-modules-autolinking resolve, Swift compiled only on Codemagic): the copied-link card only shows for a new copy
   (stamp stored after paste/dismiss; Android compares the text).
+- 0.7.1 (Guus: "Reconnecting…" bar never reconnected; tapping the Cast icon and picking the TV did): when the bar is
+  in its reconnect grace (now 30 s) within 30 s of the app becoming active and the session is NOT_CONNECTED, the app
+  calls startSession(remembered TV) itself (after 1 s, then every 6 s); joining a TV that runs our receiver attaches
+  without stopping playback. Connected without media status → requestStatus. Tapping the bar while reconnecting
+  retries; its play button is a spinner then.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

@@ -968,10 +968,47 @@ function Main() {
       return
     }
     if (!barGrace) return
-    const timer = setTimeout(() => setBarGrace(false), 20000)
+    const timer = setTimeout(() => setBarGrace(false), 30000)
     return () => clearTimeout(timer)
   }, [playingNow, barGrace])
   const showBar = playingNow || (barGrace && castState !== CastState.NO_DEVICES_AVAILABLE)
+  const barReconnecting = showBar && !playingNow
+
+  // Back from the background the Cast session is often gone, and the SDK doesn't always rejoin by itself
+  // (Guus had to tap the Cast icon and pick the TV). Do that for him: join the remembered TV again.
+  // Joining a TV that still runs our receiver attaches to it; the video keeps playing.
+  const activeAt = useRef(Date.now())
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') activeAt.current = Date.now()
+    })
+    return () => sub.remove()
+  }, [])
+  const rejoinTv = useCallback(async () => {
+    const id = device?.deviceId ?? (await getRememberedDevice())
+    if (!id) return
+    try {
+      await GoogleCast.getSessionManager().startSession(id)
+    } catch {
+      // TV not found yet: the next attempt may work
+    }
+  }, [device?.deviceId])
+  useEffect(() => {
+    if (!barReconnecting) return
+    if (connected) {
+      // Connected again but no status yet: ask the TV what it is playing.
+      const timer = setTimeout(() => client?.requestStatus().catch(() => {}), 1500)
+      return () => clearTimeout(timer)
+    }
+    // Only right after returning to the app; a session the user ended on the TV stays ended.
+    if (castState === CastState.CONNECTING || Date.now() - activeAt.current > 30000) return
+    const first = setTimeout(rejoinTv, 1000)
+    const again = setInterval(rejoinTv, 6000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(again)
+    }
+  }, [barReconnecting, connected, castState, client, rejoinTv])
   const nowTitle = isPlayingOurs ? (details?.name ?? stream?.title) : (tvMeta?.title ?? stream?.title ?? 'TV')
   const nowPoster = isPlayingOurs ? details?.poster : tvMeta?.images?.[0]?.url
   const autoOpenedFor = useRef<string | null>(null)
@@ -1508,7 +1545,7 @@ function Main() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.openRemote}
-          onPress={openRemote}
+          onPress={barReconnecting ? rejoinTv : openRemote}
           style={{
             position: 'absolute',
             left: 16,
@@ -1543,14 +1580,20 @@ function Main() {
               </Text>
             )}
           </View>
-          <Pressable
-            accessibilityLabel={isPaused ? t.play : t.pause}
-            onPress={() => (isPaused ? resumeOrReload() : client?.pause())}
-            hitSlop={10}
-            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{isPaused ? '▶' : '❚❚'}</Text>
-          </Pressable>
+          {barReconnecting ? (
+            <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <ActivityIndicator color={colors.accent} />
+            </View>
+          ) : (
+            <Pressable
+              accessibilityLabel={isPaused ? t.play : t.pause}
+              onPress={() => (isPaused ? resumeOrReload() : client?.pause())}
+              hitSlop={10}
+              style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{isPaused ? '▶' : '❚❚'}</Text>
+            </Pressable>
+          )}
         </Pressable>
       )}
 
