@@ -5,7 +5,7 @@
 //
 // API (https://api.real-debrid.com/rest/1.0, Bearer token):
 //   POST /unrestrict/link (link)            -> { id, download, … }
-//   GET  /streaming/transcode/{id}          -> { apple: { full: "…m3u8" }, dash, liveMP4, h264WebM }
+//   GET  /streaming/transcode/{id}          -> { apple: { original, high (1080p_8mbps), …: "…m3u8" }, dash, liveMP4, h264WebM }
 //   GET  /streaming/mediaInfos/{id}         -> { details: { audio: { eng1: { lang, lang_iso, codec, channels } } } }
 // The id is the one in download links: https://xxx.download.real-debrid.com/d/{ID}/{filename}.
 //
@@ -123,8 +123,11 @@ export async function rdStream(id: string, token: string): Promise<RdStream | nu
     rdFetch<{ apple?: Record<string, string> }>(token, `/streaming/transcode/${encodeURIComponent(id)}`),
     rdFetch<unknown>(token, `/streaming/mediaInfos/${encodeURIComponent(id)}`).catch(() => null),
   ])
+  // Measured 2026-11-29: "original" is H.264 *Baseline* at the file's own size (3840×2160 for a 4K remux), which the
+  // TV's player doesn't start (Guus's LG stayed on "Default Media Receiver"). "high" is 1080p H.264 at 8 Mbit/s, which
+  // every Chromecast plays. Audio is AAC in all of them. Only this conversion route is 1080p; direct play stays 4K.
   const apple = transcode.apple ?? {}
-  const hls = apple.full ?? Object.values(apple)[0]
+  const hls = apple.high ?? apple.full ?? apple.original ?? Object.values(apple)[0]
   if (!hls) return null
   return { hls, audio: parseRdAudio(infos) }
 }

@@ -705,9 +705,8 @@ function Main() {
         : null
       : unsupportedAudio(stream.filename)
 
-  // The file's own sound can't play on the TV (TrueHD/DTS) or another track was picked, so Real-Debrid has to convert
-  // the video. That often doesn't start on the TV (Guus, 2026-11-29: Blade Runner and Stranger Things remuxes stayed on
-  // "Default Media Receiver"; big files with Dolby sound played fine). Offer a version with Dolby sound instead.
+  // The file's own sound can't play on the TV (TrueHD/DTS) or another track was picked, so Real-Debrid converts the
+  // video (1080p). Say so, and offer a version with Dolby sound that plays the original file in full quality.
   const needsRd =
     !!stream &&
     !audioPending &&
