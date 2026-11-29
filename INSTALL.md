@@ -56,7 +56,7 @@ https://github.com/katzak12/stremcastio/releases/latest/download/altstore-source
 
 ### Gebruiken
 
-- **iPhone:** houd in Stremio een stream ingedrukt → *Streamlink kopiëren* → open StremCastio → tik op de cast-knop.
+- **iPhone:** houd in Stremio een stream ingedrukt → *Kopieer video download link* → open StremCastio → tik op **Plakken** → **Cast naar je tv**.
 - **Android:** Stremio → *Instellingen → Speler → Externe speler* → "Laat Android kiezen", en kies StremCastio bij het starten van een stream.
 - Andere gesproken taal of geluid in DTS/TrueHD: dat regelt de app via je Real-Debrid (met een Torrentio-link vanzelf). Zonder Real-Debrid: kies streams met **DD5.1** of **DDP5.1** in de naam.
 
@@ -105,6 +105,6 @@ https://github.com/katzak12/stremcastio/releases/latest/download/altstore-source
 
 ### Using it
 
-- **iPhone:** in Stremio, long-press a stream → *Copy stream link* → open StremCastio → tap the cast button.
+- **iPhone:** in Stremio, long-press a stream → *Copy video download link* → open StremCastio → tap **Paste** → **Cast to TV**.
 - **Android:** Stremio → *Settings → Player → External player* → "Let Android choose", then pick StremCastio when you start a stream.
 - Another spoken language, or DTS/TrueHD sound: the app handles it through your Real-Debrid (automatic with a Torrentio link). Without Real-Debrid, pick streams with **DD5.1** or **DDP5.1** in the name.

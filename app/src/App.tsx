@@ -1,11 +1,9 @@
 import * as Clipboard from 'expo-clipboard'
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import Constants from 'expo-constants'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as Linking from 'expo-linking'
 import { ActivityIndicator, Alert, AppState, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import GoogleCast, {
-  CastButton,
   CastState,
   MediaPlayerIdleReason,
   MediaPlayerState,
@@ -20,14 +18,17 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { Onboarding } from './components/Onboarding'
 import { useOwnRelay } from './components/useOwnRelay'
 import { SettingsModal } from './components/SettingsModal'
-import { Badge, Button, Card, Chips, colors, styles } from './components/ui'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { CastIcon, ICON_SIZE, NextCountdown, OptionRow, ProgressBar, RoundButton, Section, Sheet, SubtitleRow, VideoInfo } from './components/player'
+import { episodeLabel, numbered } from './lib/format'
+import { Button, Card, Chips, colors, styles } from './components/ui'
 import { audioTrackLabel, chooseAudioTrack, fetchAudioTracks, type FileAudioTrack } from './lib/audioTracks'
 import { activateSubtitles, buildLoadRequest, sleepPlaybackDuration, STANDARD_LOOK, SUBTITLE_TRACK_ID, textStyle, type SleepMode, type SubtitleLook } from './lib/cast'
 import { getRememberedDevice, loadWithRetry, pingTv, rememberDevice } from './lib/castConnect'
 import { setAppLanguage, t } from './lib/i18n'
 import { useIncoming, type Incoming } from './lib/incoming'
 import { langName, normalizeLang } from './lib/languages'
-import { fetchDetails, formatClock, formatRuntime, type MediaDetails } from './lib/meta'
+import { fetchDetails, formatClock, type MediaDetails } from './lib/meta'
 import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, warmUpHls, type RdStream } from './lib/realDebrid'
 import { isRemote, relayVttUrl, uploadLocalSubtitle } from './lib/relay'
 import { onRelayBusy } from './lib/relayBusy'
@@ -36,14 +37,10 @@ import { clearResume, getResume, saveResume } from './lib/resume'
 import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
 import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
 import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib/stream'
-import { checkForUpdate, type Update } from './lib/updates'
-import { lastError, saveError } from './lib/crashLog'
-import { reportUrl } from './lib/report'
+import { useCopiedLink, useUpdateCheck } from './lib/useAppNotices'
+import { lastError } from './lib/crashLog'
 import { remoteOsHash } from './lib/osHash'
-import { pasteboardChangeCount } from '../modules/pasteboard-state/src'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { getSeriesChoice, pickRemembered, saveSeriesChoice } from './lib/seriesMemory'
-import { Component, type ErrorInfo } from 'react'
 import { lookupImdbId, rankSubtitles, searchSubtitles, stremioVideoId, type SubtitleOption } from './lib/subtitles'
 
 type SearchState = { status: 'idle' | 'searching' | 'done'; message?: string }
@@ -64,7 +61,6 @@ type NextUp =
 
 const NONE = 'none'
 const SYNC_STEP_MS = 250
-const ICON_SIZE = 32
 const LONG_PAUSE_MS = 10 * 60000
 const STUCK_MS = 25000
 
@@ -78,35 +74,6 @@ export default function App() {
   )
 }
 
-/** A rendering error shows a message with "Try again" instead of closing the app; the error is saved for Info. */
-class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    saveError(new Error(`${error.message}\n${(info.componentStack ?? '').split('\n').slice(0, 4).join('\n')}`), 'render')
-  }
-  render() {
-    if (!this.state.failed) return this.props.children
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
-        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t.somethingWrong}</Text>
-        <Text style={[styles.muted, { textAlign: 'center' }]}>{t.somethingWrongHint}</Text>
-        <Button label={t.tryAgain} kind="primary" onPress={() => this.setState({ failed: false })} />
-        <Button
-          label={t.reportProblem}
-          kind="ghost"
-          onPress={async () => {
-            const error = await lastError()
-            const version = `${Constants.expoConfig?.version ?? '?'} (${Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode ?? '?'})`
-            Linking.openURL(reportUrl({ version, platform: `${Platform.OS} ${Platform.Version}`, error })).catch(() => {})
-          }}
-        />
-      </View>
-    )
-  }
-}
 
 function Main() {
   const { settings, update } = useSettings()
@@ -205,44 +172,11 @@ function Main() {
 
   // ---------- a copied link, and app updates ----------
 
-  // When the app comes to the front with a link on the clipboard, offer to cast it. On iOS we only ask
-  // whether there is a URL (no paste prompt); the native paste button then reads it with the user's tap.
-  // Only for something newly copied: on iOS the pasteboard's change count (no prompt), on Android the text itself.
-  const CLIP_KEY = 'stremcastio.clipHandled.v1'
-  const [clipHasUrl, setClipHasUrl] = useState(false)
-  const clipStamp = async (): Promise<string> => {
-    if (Platform.OS === 'ios') return String((await pasteboardChangeCount()) ?? '')
-    return (await Clipboard.getStringAsync().catch(() => '')) ?? ''
-  }
-  const markClipHandled = async () => {
-    setClipHasUrl(false)
-    const stamp = await clipStamp()
-    if (stamp) AsyncStorage.setItem(CLIP_KEY, stamp).catch(() => {})
-  }
-  useEffect(() => {
-    const check = async () => {
-      try {
-        const stamp = await clipStamp()
-        const handled = await AsyncStorage.getItem(CLIP_KEY).catch(() => null)
-        if (stamp && stamp === handled) return setClipHasUrl(false)
-        if (Platform.OS === 'ios') setClipHasUrl(await Clipboard.hasUrlAsync())
-        else setClipHasUrl(!!extractUrl(stamp))
-      } catch {
-        setClipHasUrl(false)
-      }
-    }
-    check()
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && check())
-    return () => sub.remove()
-  }, [])
-
-  const [updateInfo, setUpdateInfo] = useState<Update | null>(null)
+  const { clipHasUrl, markClipHandled } = useCopiedLink()
+  const [updateInfo, setUpdateInfo] = useUpdateCheck()
   const [savedError, setSavedError] = useState<string | null>(null)
   useEffect(() => {
     lastError().then(setSavedError)
-  }, [])
-  useEffect(() => {
-    checkForUpdate(Constants.expoConfig?.version ?? '0').then(setUpdateInfo)
   }, [])
 
   // ---------- incoming streams ----------
@@ -1827,276 +1761,3 @@ function Main() {
   )
 }
 
-function NextCountdown({ label, seconds, onPlay, onCancel }: { label: string; seconds: number; onPlay: () => void; onCancel: () => void }) {
-  return (
-    <View
-      style={{
-        position: 'absolute',
-        left: 16,
-        right: 16,
-        bottom: 28,
-        borderRadius: 18,
-        backgroundColor: '#242733',
-        borderWidth: 1,
-        borderColor: colors.accent,
-        padding: 14,
-        gap: 10,
-      }}
-    >
-      <Text style={[styles.muted, { fontSize: 12 }]}>{t.nextEpisode}</Text>
-      <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>
-        {label}
-      </Text>
-      <View style={styles.row}>
-        <Button label={`${t.playNow} (${seconds})`} kind="primary" style={{ flex: 1 }} onPress={onPlay} />
-        <Button label={t.cancel} onPress={onCancel} />
-      </View>
-    </View>
-  )
-}
-
-/** "English", "English", "Dutch" -> "English 1", "English 2", "Dutch" so the chips can be told apart. */
-function numbered<T extends { label: string }>(items: T[]): T[] {
-  const total: Record<string, number> = {}
-  for (const it of items) total[it.label] = (total[it.label] ?? 0) + 1
-  const seen: Record<string, number> = {}
-  return items.map((it) => {
-    if (total[it.label] < 2) return it
-    seen[it.label] = (seen[it.label] ?? 0) + 1
-    return { ...it, label: `${it.label} ${seen[it.label]}` }
-  })
-}
-
-function episodeLabel(next: { season: number; episode: number; name?: string }): string {
-  return `S${String(next.season).padStart(2, '0')}E${String(next.episode).padStart(2, '0')}${next.name ? ` · ${next.name}` : ''}`
-}
-
-function SubtitleRow(props: { active: boolean; onPress: () => void; lang: string; title: string; subtitle?: string }) {
-  return (
-    <Pressable
-      onPress={props.onPress}
-      style={[
-        styles.row,
-        {
-          paddingVertical: 10,
-          paddingHorizontal: 12,
-          borderRadius: 12,
-          backgroundColor: props.active ? colors.accentDim : 'transparent',
-          borderWidth: 1,
-          borderColor: props.active ? colors.accent : 'transparent',
-        },
-      ]}
-    >
-      <Badge text={props.lang} tone={props.active ? 'accent' : 'default'} />
-      <View style={{ flex: 1 }}>
-        <Text style={styles.text} numberOfLines={1}>
-          {props.title}
-        </Text>
-        {props.subtitle ? (
-          <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>
-            {props.subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {props.active && <Text style={{ color: colors.accent, fontSize: 18 }}>✓</Text>}
-    </Pressable>
-  )
-}
-
-function VideoInfo({ stream, details }: { stream: StreamInfo; details: MediaDetails | null }) {
-  const episodeCode =
-    stream.season !== undefined
-      ? `S${String(stream.season).padStart(2, '0')}E${String(stream.episode ?? 0).padStart(2, '0')}`
-      : undefined
-  const facts = [
-    details?.year ?? (stream.year ? String(stream.year) : undefined),
-    formatRuntime(details?.runtimeMinutes),
-    ...(details?.genres ?? []).slice(0, 2),
-  ].filter(Boolean)
-
-  return (
-    <View style={{ gap: 10 }}>
-      {details?.image ? (
-        <Image
-          source={{ uri: details.image }}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
-          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: '#11131A' }}
-        />
-      ) : null}
-      <View style={{ gap: 4 }}>
-        <Text style={[styles.text, { fontSize: 19, fontWeight: '700' }]}>{details?.name ?? stream.title}</Text>
-        {episodeCode ? (
-          <Text style={[styles.text, { color: colors.muted }]}>
-            {episodeCode}
-            {details?.episodeTitle ? ` · ${details.episodeTitle}` : ''}
-          </Text>
-        ) : null}
-        <View style={[styles.row, { flexWrap: 'wrap', gap: 8 }]}>
-          {details?.rating ? (
-            <View style={styles.imdb}>
-              <Text style={styles.imdbText}>IMDb</Text>
-              <Text style={[styles.text, { fontSize: 14, fontWeight: '700' }]}>★ {details.rating.toFixed(1)}</Text>
-            </View>
-          ) : null}
-          {facts.length > 0 && <Text style={styles.muted}>{facts.join(' · ')}</Text>}
-        </View>
-      </View>
-      {details?.description ? (
-        <Text style={styles.muted} numberOfLines={3}>
-          {details.description}
-        </Text>
-      ) : null}
-      <Text style={[styles.muted, { fontSize: 12 }]} numberOfLines={1}>
-        {stream.filename}
-      </Text>
-      {stream.isLocalOnly && <Text style={{ color: colors.warn }}>{t.localOnly}</Text>}
-    </View>
-  )
-}
-
-/** Tap anywhere on the bar to jump there. */
-function ProgressBar({ position, duration, onSeek, big }: { position: number; duration: number; onSeek: (p: number) => void; big?: boolean }) {
-  const bar = big ? 10 : 6
-  const knob = big ? 24 : 16
-  const [width, setWidth] = useState(0)
-  // While dragging, show where you are going; seek once on release.
-  const [dragPos, setDragPos] = useState<number | null>(null)
-  const shown = dragPos ?? position
-  const progress = duration > 0 ? Math.min(1, Math.max(0, shown / duration)) : 0
-  const toPos = (x: number) => (width > 0 ? Math.min(1, Math.max(0, x / width)) * duration : 0)
-  return (
-    <View style={{ gap: 6 }}>
-      {/* The whole 48-pt high strip reacts, not just the thin bar; children don't take touches,
-          so locationX is always measured from the strip's left edge. */}
-      <View
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={() => duration > 0}
-        onMoveShouldSetResponder={() => duration > 0}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={(e) => setDragPos(toPos(e.nativeEvent.locationX))}
-        onResponderMove={(e) => setDragPos(toPos(e.nativeEvent.locationX))}
-        onResponderRelease={(e) => {
-          onSeek(toPos(e.nativeEvent.locationX))
-          setDragPos(null)
-        }}
-        onResponderTerminate={() => setDragPos(null)}
-        style={{ height: 48, justifyContent: 'center' }}
-      >
-        <View pointerEvents="none" style={{ height: bar, borderRadius: bar / 2, backgroundColor: '#2C303C' }}>
-          <View style={{ width: `${progress * 100}%`, height: bar, borderRadius: bar / 2, backgroundColor: colors.accent }} />
-        </View>
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: Math.max(0, Math.min(width - knob, progress * width - knob / 2)),
-            width: dragPos != null ? knob + 6 : knob,
-            height: dragPos != null ? knob + 6 : knob,
-            borderRadius: (knob + 6) / 2,
-            backgroundColor: colors.text,
-          }}
-        />
-      </View>
-      <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Text style={[styles.muted, { fontSize: big ? 15 : 12 }]}>{formatClock(shown)}</Text>
-        {duration > 0 && (
-          <Text style={[styles.muted, { fontSize: big ? 15 : 12 }]}>
-            −{formatClock(duration - shown)}
-          </Text>
-        )}
-      </View>
-    </View>
-  )
-}
-
-/** The Cast icon (shows connecting/connected state) with our own tap action instead of the SDK's sheet. */
-function CastIcon({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Cast" onPress={onPress} hitSlop={12}>
-      <View pointerEvents="none">
-        <CastButton style={{ width: ICON_SIZE, height: ICON_SIZE, tintColor: colors.text }} />
-      </View>
-    </Pressable>
-  )
-}
-
-/** A tappable line: icon, name, current value, chevron. Opens a menu. */
-function OptionRow({ title, value, onPress, loading }: { title: string; value: string; onPress: () => void; loading?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        { padding: 12, borderRadius: 12, backgroundColor: '#242733', gap: 10, opacity: pressed ? 0.7 : 1 },
-      ]}
-    >
-      <Text style={{ color: colors.text, fontWeight: '600' }}>{title}</Text>
-      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
-        {loading && <ActivityIndicator color={colors.accent} size="small" />}
-        <Text style={[styles.muted, { flexShrink: 1, textAlign: 'right' }]} numberOfLines={1}>
-          {value}
-        </Text>
-      </View>
-      <Text style={[styles.muted, { fontSize: 18 }]}>›</Text>
-    </Pressable>
-  )
-}
-
-/** A line that unfolds its options in place (used inside the remote). */
-function Section(props: { title: string; value: string; open: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <View style={{ borderRadius: 12, backgroundColor: '#1B1E27', overflow: 'hidden' }}>
-      <Pressable accessibilityRole="button" onPress={props.onToggle} style={[styles.row, { padding: 14, gap: 10 }]}>
-        <Text style={{ color: colors.text, fontWeight: '600' }}>{props.title}</Text>
-        <Text style={[styles.muted, { flex: 1, textAlign: 'right' }]} numberOfLines={1}>
-          {props.value}
-        </Text>
-        <Text style={[styles.muted, { fontSize: 16 }]}>{props.open ? '⌃' : '⌄'}</Text>
-      </Pressable>
-      {props.open && <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 12 }}>{props.children}</View>}
-    </View>
-  )
-}
-
-/** A menu sliding up from the bottom. */
-function Sheet(props: { visible: boolean; title: string; onClose: () => void; right?: ReactNode; children: ReactNode }) {
-  return (
-    <Modal visible={props.visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onClose}>
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={[styles.row, { justifyContent: 'space-between', padding: 16 }]}>
-          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{props.title}</Text>
-          <View style={styles.row}>
-            {props.right}
-            <Button label={t.done} kind="ghost" small onPress={props.onClose} />
-          </View>
-        </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 8 }} keyboardShouldPersistTaps="handled">
-          {props.children}
-        </ScrollView>
-      </View>
-    </Modal>
-  )
-}
-
-function RoundButton({ label, onPress, size, primary }: { label: string; onPress: () => void; size: number; primary?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: primary ? colors.accent : '#242733',
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <Text style={{ color: colors.text, fontSize: primary ? 30 : 17, fontWeight: '700' }}>{label}</Text>
-    </Pressable>
-  )
-}
