@@ -23,4 +23,6 @@ test('source mirrors the built app exactly', () => {
   assert.equal(v.downloadURL, 'https://github.com/katzak12/stremcastio/releases/download/v0.2.0/StremCastio.ipa')
   assert.deepEqual(app.appPermissions, { entitlements: [], privacy: { NSLocalNetworkUsageDescription: 'Find your Chromecast' } })
   assert.equal(app.category, 'entertainment')
+  assert.equal(app.screenshots.length, 4)
+  assert.match(app.screenshots[0].imageURL, /docs\/screenshots\/1-intro\.png$/)
 })

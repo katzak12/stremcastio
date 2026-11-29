@@ -14,6 +14,13 @@ while you watch.
 - Subtitle sync (earlier/later) and size controls
 - Works with every Google Cast device: Chromecast, Google TV, TVs with Chromecast built-in
 
+<p align="center">
+  <img src="docs/screenshots/1-intro.png" width="200" alt="Introduction: copy the link in Stremio">
+  <img src="docs/screenshots/2-home.png" width="200" alt="A film with audio and subtitle choice">
+  <img src="docs/screenshots/3-subtitles.png" width="200" alt="Subtitles found automatically">
+  <img src="docs/screenshots/4-remote.png" width="200" alt="Remote while casting">
+</p>
+
 ## About this project
 
 StremCastio is a **fan project**. It is **not affiliated with, endorsed by or supported by Stremio**.
