@@ -3,8 +3,10 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.5] - 2026-11-29
 ### Fixed
+- Real-Debrid conversion: the app first fetches the start of the converted video itself (Real-Debrid's first answer is slow), then casts, so the TV no longer gives up on "Default Media Receiver".
+- Continuing halfway through Real-Debrid's conversion warns that it can take a few minutes (it converts from the start).
 - Real-Debrid conversion (other audio track, TrueHD/DTS): the app now asks for Real-Debrid's 1080p H.264 stream, which every Chromecast plays. The "original" stream it used before is 4K H.264 Baseline, which TVs didn't start.
 ### Added
 - Screenshots in AltStore/SideStore and in the README.

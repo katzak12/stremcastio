@@ -251,6 +251,10 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   >60 s. mediaInfos details.audio (eng1 dts, eng2 ac3, spa1…; lang, lang_iso, codec, channels) matches parseRdAudio.
   The app now uses apple.high. The two failed casts (Blade Runner, Stranger Things) both went this route; big files
   with Dolby sound played directly. Video card warns (needsRd) and offers a Dolby-sound version.
+- 0.9.5: `warmUpHls` (realDebrid.ts) fetches the RD playlist and the 2 segments at the start time from the phone before
+  the TV gets the load (measured: from 0 ready in ~9 s cold; from 10 min in ~4 min, since RD converts sequentially
+  from the start). Timeout 45 s, or 300 s when starting > 60 s in; the resume alert says it can take minutes via RD.
+  Main header Cast icon removed: bottom "Cast to TV" connects/picks and casts; "Change TV" next to it when connected.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
