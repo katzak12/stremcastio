@@ -484,6 +484,8 @@ function Main() {
   // The TV sometimes starts loading and then gives up (slow source on the first request).
   // Watch the first minute after a load and try again by itself, like tapping Cast again.
   const loadWatch = useRef<{ at: number; startTime: number; offset: number; retries: number } | null>(null)
+  /** Where the TV should start after a load, to catch a jump far ahead (see the check further down). */
+  const startWatch = useRef<{ at: number; startTime: number } | null>(null)
   const retryingLoad = useRef(false)
 
   const loadOnTv = useCallback(
@@ -511,6 +513,7 @@ function Main() {
         lastCastUrl.current = { stream: stream.url, url: target.url }
         await loadWithRetry(client, request)
         setWeCast(stream.url)
+        startWatch.current = { at: Date.now(), startTime }
         loadWatch.current = {
           at: Date.now(),
           startTime,
@@ -564,10 +567,12 @@ function Main() {
   const duration = mediaStatus?.mediaInfo?.streamDuration ?? 0
   useEffect(() => {
     if (!isPlayingOurs || position == null || position < 1) return
+    // Only while the TV really plays, and not right after a load (the position can still be off then).
+    if (mediaStatus?.playerState !== MediaPlayerState.PLAYING || startWatch.current) return
     if (Date.now() - lastResumeSave.current < 10000) return
     lastResumeSave.current = Date.now()
     for (const key of resumeKeys) saveResume(key, position, duration)
-  }, [isPlayingOurs, position, duration, resumeKeys])
+  }, [isPlayingOurs, position, duration, resumeKeys, mediaStatus?.playerState])
 
   // ---------- connecting to the TV ----------
 
@@ -1038,6 +1043,8 @@ function Main() {
   const playerState = mediaStatus?.playerState
   const isPaused = playerState === MediaPlayerState.PAUSED
 
+  const playerStateRef = useRef(playerState)
+  playerStateRef.current = playerState
   useEffect(() => {
     const watch = loadWatch.current
     if (!watch || !client) return
@@ -1045,21 +1052,45 @@ function Main() {
       loadWatch.current = null
       return
     }
-    const failed = playerState === MediaPlayerState.IDLE && mediaStatus?.idleReason === MediaPlayerIdleReason.ERROR
-    if (!failed || Date.now() - watch.at > 60000) return
-    if (watch.retries >= 2) {
-      loadWatch.current = null
-      setCastError(t.tvCouldNotPlay)
-      return
+    const retry = (tvError: boolean) => {
+      if (watch.retries >= 2) {
+        loadWatch.current = null
+        setCastError(t.tvCouldNotPlay)
+        return
+      }
+      watch.retries += 1
+      watch.at = Date.now()
+      // RD's stream failed on the TV: retry the normal way (original file / relay) instead.
+      if (tvError && lastWasRd.current && stream) rdBroken.current = stream.url
+      retryingLoad.current = true
+      loadOnTv(watch.startTime, watch.offset)
     }
-    watch.retries += 1
-    watch.at = Date.now()
-    // RD's stream failed on the TV: retry the normal way (original file / relay) instead.
-    if (lastWasRd.current && stream) rdBroken.current = stream.url
-    retryingLoad.current = true
-    const timer = setTimeout(() => loadOnTv(watch.startTime, watch.offset), 1500)
-    return () => clearTimeout(timer)
+    const failed = playerState === MediaPlayerState.IDLE && mediaStatus?.idleReason === MediaPlayerIdleReason.ERROR
+    if (failed && Date.now() - watch.at <= 60000) {
+      const timer = setTimeout(() => retry(true), 1500)
+      return () => clearTimeout(timer)
+    }
+    // The TV only shows "Default Media Receiver" and nothing starts (Guus, 2026-11-29): load again after 20 s.
+    if (playerState == null || playerState === MediaPlayerState.IDLE) {
+      const timer = setTimeout(() => {
+        const st = playerStateRef.current
+        if (loadWatch.current === watch && (st == null || st === MediaPlayerState.IDLE)) retry(false)
+      }, Math.max(0, 20000 - (Date.now() - watch.at)))
+      return () => clearTimeout(timer)
+    }
   }, [playerState, mediaStatus?.idleReason, client, loadOnTv])
+
+  // After a load the TV should start where we asked. With Real-Debrid's stream (made while you watch) the TV can jump
+  // far ahead, to the end of what is ready so far (Guus: "start over" began at 1:08:59). Put it back, once.
+  useEffect(() => {
+    const w = startWatch.current
+    if (!w || !client || playerState !== MediaPlayerState.PLAYING || position == null) return
+    const since = (Date.now() - w.at) / 1000
+    if (position - (w.startTime + since) > 90) {
+      startWatch.current = null
+      client.seek({ position: w.startTime }).catch(() => {})
+    } else if (since > 20) startWatch.current = null
+  }, [position, playerState, client])
 
   // ---------- remote control (full screen while casting) ----------
 

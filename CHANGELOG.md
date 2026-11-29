@@ -3,6 +3,12 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Fixed
+- When the TV only shows "Default Media Receiver" and nothing starts, the app loads the video again by itself.
+- After casting, the TV is put back at the right spot if it jumps far ahead (seen with Real-Debrid streams).
+- "Continue watching" no longer offers a spot you never reached: the position is only saved while the TV really plays.
+
 ## [0.9.3] - 2026-11-29
 ### Changed
 - License: PolyForm Noncommercial 1.0.0 (free to use and change, not to sell), with permission for Stremio to adopt it. Earlier versions stay MIT.
