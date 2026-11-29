@@ -3,7 +3,7 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.3] - 2026-11-29
 ### Changed
 - License: PolyForm Noncommercial 1.0.0 (free to use and change, not to sell), with permission for Stremio to adopt it. Earlier versions stay MIT.
 - Introduction: the Stremio example shows a 4K stream, so nobody thinks the app is limited to 1080p.
