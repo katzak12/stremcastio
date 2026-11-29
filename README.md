@@ -34,7 +34,7 @@ What it does:
 - **Remote:** seek, ±10/30 s, speed, subtitles on/off, sleep timer, continue watching where you stopped.
 - **Artwork and info** from Cinemeta (poster, IMDb rating, runtime), also shown on the TV.
 - Works with Torrentio, AIOStreams, Comet, MediaFusion and other debrid add-ons.
-- No accounts, no tracking, no ads. Free and open source.
+- No accounts, no tracking, no ads. Free, with the source code public.
 
 ## Why the subtitles disappear
 
@@ -150,4 +150,6 @@ worker/    Cloudflare Worker subtitle relay + tests
 .github/   CI: APK, IPA, relay deploy
 ```
 
-MIT licensed.
+Free for any noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE): you may use, change
+and share it, but not sell it or build a paid product on it. Stremio's own developers may adopt it in Stremio,
+commercially included (see [LICENSE](LICENSE)).

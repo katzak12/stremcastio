@@ -250,6 +250,8 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
 - Planned features are in `ROADMAP.md` (Dutch, for Guus). Add new wishes there when he asks ("zet op de updatelijst").
 
 ## Conventions
+- License (2026-11-29, Guus: no paid copies, but Stremio may adopt it): PolyForm Noncommercial 1.0.0 plus an
+  additional permission for Stremio's developers (any use, commercial included). Versions before 2026-11-29 were MIT.
 - Never put passwords or tokens in chat or code; Guus enters credentials himself.
 - Commit trailers: Co-Authored-By: Claude.
 - Releases (2026-11-28, Guus found the many versions messy): keep all releases and tags (the usual convention), but
