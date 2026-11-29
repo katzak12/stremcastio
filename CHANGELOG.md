@@ -4,6 +4,8 @@ What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- Real-Debrid conversion (other audio track, TrueHD/DTS): the app now asks for Real-Debrid's 1080p H.264 stream, which every Chromecast plays. The "original" stream it used before is 4K H.264 Baseline, which TVs didn't start.
 ### Added
 - Screenshots in AltStore/SideStore and in the README.
 - When the sound has to be converted by Real-Debrid (TrueHD/DTS, or another audio track picked), the app says this often doesn't start on the TV and offers a version with Dolby sound. "Find a version that plays" also shows when the TV can't play a video.

@@ -244,6 +244,13 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
 - Icon (2026-11-29, Guus's own drawing, variant "purple"): white play triangle between two arcs with chevrons above and
   below, light-purple lines on a purple gradient (#8B6CFF → #4C2BD9). Source: app/assets/icon-source.svg; all PNGs
   (icon, Android adaptive fg/bg/monochrome, splash, favicon) are made by scripts/make-icons.cjs.
+- 2026-11-29, Real-Debrid route measured with Guus's link (Stranger Things S02E01 UHD remux, DTS-HD default):
+  /streaming/transcode returns apple/dash/liveMP4 with keys original, high (1080p_8mbps), high_low, medium… (no
+  "full"); playlists are VOD (ENDLIST), CORS *, segments 5 s. "original" = H.264 Constrained Baseline 3840×2160 + AAC;
+  "high" = H.264 1920×1080 + AAC. Sequential segments arrive in 1–2 s; a cold request far ahead (segment 20/200) took
+  >60 s. mediaInfos details.audio (eng1 dts, eng2 ac3, spa1…; lang, lang_iso, codec, channels) matches parseRdAudio.
+  The app now uses apple.high. The two failed casts (Blade Runner, Stranger Things) both went this route; big files
+  with Dolby sound played directly. Video card warns (needsRd) and offers a Dolby-sound version.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
