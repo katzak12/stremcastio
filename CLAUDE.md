@@ -258,6 +258,12 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
 - 0.9.6 (Guus doubted the RD route; "build what seems best"): when the file's default audio is unplayable (from
   /tracks, or TrueHD/DTS in the name), the app runs findDolbyVersion(auto) once per stream and switches to the same
   quality with Dolby sound (`autoSwitchedFrom` note with "Use the original anyway"). RD conversion stays the fallback.
+- Cleanup (2026-11-29, before 1.0.0): removed the Stremio add-on completely (worker/src/stremio.ts + /stremio and /open
+  routes, app `pick` links, stream-picker sheet, StreamRow, lib/streamInfo.ts, rankStreams/listStreams, idFromStremio)
+  and 44 unused i18n keys. Video card shows one `audioNote` (switched / rd / silent). Auto-reloads: the stuck watchdog
+  skips while `loadWatch` (start-up supervisor) is active or a load is being prepared (`busyRef`); the start-up retry
+  also waits while busy. Known, kept on purpose: next episode has two paths (TV queue for a locked phone + app
+  countdown fallback). App.tsx is still ~2000 lines; splitting it into hooks/components is planned after 1.0.0.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

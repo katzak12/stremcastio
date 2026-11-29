@@ -15,7 +15,6 @@
 // everything after them is piped straight from the source without the Worker reading it.
 
 import { decodeBytes, isGzip, toVtt } from './convert.ts'
-import { handleOpen, handleStremio } from './stremio.ts'
 import {
   decodePatches,
   defaultAudio,
@@ -357,9 +356,6 @@ export default {
     const url = new URL(req.url)
     try {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
-      const stremio = handleStremio(url)
-      if (stremio) return stremio
-      if (url.pathname === '/open' && req.method === 'GET') return handleOpen(url)
       if (url.pathname === '/vtt' && (req.method === 'GET' || req.method === 'HEAD')) return await cachedVtt(req, url, ctx)
       if (url.pathname === '/upload' && req.method === 'POST') return await handleUpload(req, url, env)
       if (url.pathname.startsWith('/s/') && req.method === 'GET') return await handleStored(url.pathname, env)

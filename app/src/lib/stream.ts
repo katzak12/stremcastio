@@ -178,9 +178,3 @@ export function sameMediaUrl(a: string | null | undefined, b: string | null | un
   return norm(a) === norm(b)
 }
 
-/** "tt0944947:2:5" (a Stremio video id) -> what it tells about the stream. */
-export function idFromStremio(id: string | null | undefined): { imdbId?: string; season?: number; episode?: number } {
-  const m = /^(tt\d+)(?::(\d+):(\d+))?$/.exec(id ?? '')
-  if (!m) return {}
-  return m[2] ? { imdbId: m[1], season: Number(m[2]), episode: Number(m[3]) } : { imdbId: m[1] }
-}

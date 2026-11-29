@@ -3,6 +3,14 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Changed
+- One note about sound the TV can't play, instead of up to three.
+- Automatic reloads no longer overlap: right after casting only the start-up check reloads, and nothing reloads while the app is still preparing a video.
+### Removed
+- The old "Cast to TV" entry inside Stremio (add-on on the relay, stream list in the app); it was already gone from the app's screens.
+- About 400 lines of unused texts.
+
 ## [0.9.6] - 2026-11-29
 ### Changed
 - A film or episode whose sound your TV can't play (TrueHD/DTS) is switched by itself to the same quality with Dolby sound, so it plays directly (4K stays 4K) and starts at once. "Use the original anyway" goes back. Real-Debrid's conversion is only used when no such version exists.
