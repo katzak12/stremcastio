@@ -2,6 +2,9 @@
 // Besides English we ship languages whose speakers are least likely to be comfortable in English.
 
 const en = {
+  heavyWarning: "This is a full Blu-ray copy ({why}). Those often don't play when cast.",
+  findLighter: "Find a version that plays",
+  changeTv: "Change TV",
   reportProblem: "Report a problem",
   reportHint: "Opens GitHub with the details filled in (needs a free GitHub account). Links and keys are left out.",
   fanProject: "A fan project, not affiliated with or endorsed by Stremio. Made because casting from Stremio through VLC left the subtitles behind.",
@@ -210,6 +213,9 @@ const en = {
 export type Strings = typeof en
 
 const nl: Strings = {
+  heavyWarning: "Dit is een volledige Blu-ray-kopie ({why}). Die speelt vaak niet af bij casten.",
+  findLighter: "Zoek een versie die speelt",
+  changeTv: "Andere tv",
   reportProblem: "Probleem melden",
   reportHint: "Opent GitHub met de gegevens al ingevuld (gratis GitHub-account nodig). Links en sleutels worden weggelaten.",
   fanProject: "Een fanproject, niet van of goedgekeurd door Stremio. Gemaakt omdat casten vanuit Stremio via VLC de ondertitels niet meenam.",
@@ -416,6 +422,9 @@ const nl: Strings = {
 }
 
 const es: Strings = {
+  heavyWarning: "Es una copia completa de Blu-ray ({why}). Suelen no reproducirse al enviarlas a la TV.",
+  findLighter: "Buscar una versión que funcione",
+  changeTv: "Cambiar TV",
   reportProblem: "Informar de un problema",
   reportHint: "Abre GitHub con los datos ya rellenados (necesita una cuenta gratuita de GitHub). Se omiten enlaces y claves.",
   fanProject: "Un proyecto de fans, sin relación ni respaldo de Stremio. Hecho porque al enviar desde Stremio con VLC los subtítulos no llegaban.",
@@ -622,6 +631,9 @@ const es: Strings = {
 }
 
 const pt: Strings = {
+  heavyWarning: "É uma cópia completa de Blu-ray ({why}). Costuma não tocar ao transmitir.",
+  findLighter: "Encontrar uma versão que funcione",
+  changeTv: "Trocar TV",
   reportProblem: "Relatar um problema",
   reportHint: "Abre o GitHub com os dados já preenchidos (precisa de uma conta gratuita do GitHub). Links e chaves ficam de fora.",
   fanProject: "Um projeto de fã, sem ligação nem aprovação do Stremio. Feito porque transmitir do Stremio pelo VLC deixava as legendas para trás.",
@@ -828,6 +840,9 @@ const pt: Strings = {
 }
 
 const fr: Strings = {
+  heavyWarning: "C’est une copie Blu-ray complète ({why}). Elle se lit souvent mal en diffusion.",
+  findLighter: "Trouver une version qui marche",
+  changeTv: "Autre TV",
   reportProblem: "Signaler un problème",
   reportHint: "Ouvre GitHub avec les détails déjà remplis (compte GitHub gratuit requis). Les liens et clés sont retirés.",
   fanProject: "Un projet de fan, non affilié à Stremio ni approuvé par lui. Créé parce que diffuser depuis Stremio via VLC laissait les sous-titres de côté.",
@@ -1034,6 +1049,9 @@ const fr: Strings = {
 }
 
 const it: Strings = {
+  heavyWarning: "È una copia Blu-ray completa ({why}). Spesso non parte quando la trasmetti.",
+  findLighter: "Trova una versione che funziona",
+  changeTv: "Cambia TV",
   reportProblem: "Segnala un problema",
   reportHint: "Apre GitHub con i dettagli già compilati (serve un account GitHub gratuito). Link e chiavi vengono omessi.",
   fanProject: "Un progetto di fan, non affiliato né approvato da Stremio. Nato perché trasmettere da Stremio con VLC perdeva i sottotitoli.",
@@ -1240,6 +1258,9 @@ const it: Strings = {
 }
 
 const tr: Strings = {
+  heavyWarning: "Bu tam bir Blu-ray kopyası ({why}). Yansıtınca çoğu zaman oynatılmaz.",
+  findLighter: "Oynayan bir sürüm bul",
+  changeTv: "TV değiştir",
   reportProblem: "Sorun bildir",
   reportHint: "GitHub’ı ayrıntılar doldurulmuş olarak açar (ücretsiz GitHub hesabı gerekir). Bağlantılar ve anahtarlar çıkarılır.",
   fanProject: "Bir hayran projesi; Stremio ile bağlantılı değildir ve Stremio tarafından onaylanmamıştır. Stremio'dan VLC ile yansıtınca altyazılar gelmediği için yapıldı.",
@@ -1446,6 +1467,9 @@ const tr: Strings = {
 }
 
 const ru: Strings = {
+  heavyWarning: "Это полная копия Blu-ray ({why}). При трансляции такие часто не запускаются.",
+  findLighter: "Найти версию, которая играет",
+  changeTv: "Другой ТВ",
   reportProblem: "Сообщить о проблеме",
   reportHint: "Открывает GitHub с уже заполненными данными (нужен бесплатный аккаунт GitHub). Ссылки и ключи не передаются.",
   fanProject: "Фанатский проект, не связан со Stremio и не одобрен им. Сделан, потому что при трансляции из Stremio через VLC терялись субтитры.",
@@ -1652,6 +1676,9 @@ const ru: Strings = {
 }
 
 const ja: Strings = {
+  heavyWarning: "Blu-ray の完全コピーです（{why}）。キャストでは再生できないことが多いです。",
+  findLighter: "再生できるバージョンを探す",
+  changeTv: "テレビを変更",
   reportProblem: "問題を報告",
   reportHint: "詳細を入力済みの状態で GitHub を開きます（無料の GitHub アカウントが必要）。リンクとキーは含まれません。",
   fanProject: "ファンプロジェクトです。Stremio とは無関係で、承認も受けていません。Stremio から VLC でキャストすると字幕が届かなかったため作りました。",
@@ -1858,6 +1885,9 @@ const ja: Strings = {
 }
 
 const zh: Strings = {
+  heavyWarning: "这是完整的蓝光拷贝（{why}），投屏时经常无法播放。",
+  findLighter: "查找可播放的版本",
+  changeTv: "更换电视",
   reportProblem: "报告问题",
   reportHint: "打开已填好信息的 GitHub 页面（需要免费 GitHub 账号）。链接和密钥会被去除。",
   fanProject: "粉丝项目，与 Stremio 无关，也未获其认可。因为通过 VLC 从 Stremio 投屏时字幕会丢失而制作。",
@@ -2064,6 +2094,9 @@ const zh: Strings = {
 }
 
 const id: Strings = {
+  heavyWarning: "Ini salinan Blu-ray penuh ({why}). Biasanya tidak bisa diputar saat di-cast.",
+  findLighter: "Cari versi yang bisa diputar",
+  changeTv: "Ganti TV",
   reportProblem: "Laporkan masalah",
   reportHint: "Membuka GitHub dengan detail sudah terisi (perlu akun GitHub gratis). Tautan dan kunci tidak disertakan.",
   fanProject: "Proyek penggemar, tidak berafiliasi dengan atau didukung oleh Stremio. Dibuat karena cast dari Stremio lewat VLC tidak membawa subtitle.",

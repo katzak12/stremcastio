@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 ## [Unreleased]
 ### Added
 - Screenshots in AltStore/SideStore and in the README.
+- Full Blu-ray copies (remux, Dolby Vision P7, files over 40 GB) get a warning with "Find a version that plays"; the stream list and the next episode prefer lighter versions. The same button shows when the TV can't play a video.
+### Changed
+- One place to cast: the Cast icon at the top is gone. "Cast to TV" connects to your TV (or lets you pick one) and casts right away; "Change TV" picks another one.
+- Subtitle choices in the remote are numbered when several have the same language ("English 1", "English 2").
 
 ## [0.9.4] - 2026-11-29
 ### Fixed
