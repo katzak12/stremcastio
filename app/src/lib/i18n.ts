@@ -2,6 +2,7 @@
 // Besides English we ship languages whose speakers are least likely to be comfortable in English.
 
 const en = {
+  newLinkCopied: "Link copied",
   addService: "Add a service",
   otherService: "Other add-on",
   serviceSteps: "Open the {name} setup, enter your debrid service, then copy the install link (it ends in manifest.json) and paste it below.",
@@ -206,6 +207,7 @@ const en = {
 export type Strings = typeof en
 
 const nl: Strings = {
+  newLinkCopied: "Link gekopieerd",
   addService: "Dienst toevoegen",
   otherService: "Andere add-on",
   serviceSteps: "Open de setup van {name}, vul je debrid-dienst in, kopieer dan de installatielink (eindigt op manifest.json) en plak hem hieronder.",
@@ -408,6 +410,7 @@ const nl: Strings = {
 }
 
 const es: Strings = {
+  newLinkCopied: "Enlace copiado",
   addService: "Añadir un servicio",
   otherService: "Otro add-on",
   serviceSteps: "Abre la configuración de {name}, añade tu servicio debrid, copia el enlace de instalación (termina en manifest.json) y pégalo abajo.",
@@ -610,6 +613,7 @@ const es: Strings = {
 }
 
 const pt: Strings = {
+  newLinkCopied: "Link copiado",
   addService: "Adicionar um serviço",
   otherService: "Outro add-on",
   serviceSteps: "Abra a configuração do {name}, informe seu serviço debrid, copie o link de instalação (termina em manifest.json) e cole abaixo.",
@@ -812,6 +816,7 @@ const pt: Strings = {
 }
 
 const fr: Strings = {
+  newLinkCopied: "Lien copié",
   addService: "Ajouter un service",
   otherService: "Autre add-on",
   serviceSteps: "Ouvrez la configuration de {name}, indiquez votre service debrid, puis copiez le lien d’installation (il finit par manifest.json) et collez-le ci-dessous.",
@@ -1014,6 +1019,7 @@ const fr: Strings = {
 }
 
 const it: Strings = {
+  newLinkCopied: "Link copiato",
   addService: "Aggiungi un servizio",
   otherService: "Altro add-on",
   serviceSteps: "Apri la configurazione di {name}, inserisci il tuo servizio debrid, poi copia il link di installazione (finisce con manifest.json) e incollalo qui sotto.",
@@ -1216,6 +1222,7 @@ const it: Strings = {
 }
 
 const tr: Strings = {
+  newLinkCopied: "Bağlantı kopyalandı",
   addService: "Hizmet ekle",
   otherService: "Başka eklenti",
   serviceSteps: "{name} kurulumunu aç, debrid hizmetini gir, sonra kurulum bağlantısını (manifest.json ile biter) kopyalayıp aşağıya yapıştır.",
@@ -1418,6 +1425,7 @@ const tr: Strings = {
 }
 
 const ru: Strings = {
+  newLinkCopied: "Ссылка скопирована",
   addService: "Добавить сервис",
   otherService: "Другой аддон",
   serviceSteps: "Откройте настройку {name}, укажите свой debrid-сервис, затем скопируйте ссылку установки (заканчивается на manifest.json) и вставьте её ниже.",
@@ -1620,6 +1628,7 @@ const ru: Strings = {
 }
 
 const ja: Strings = {
+  newLinkCopied: "リンクをコピー済み",
   addService: "サービスを追加",
   otherService: "その他のアドオン",
   serviceSteps: "{name} の設定を開き、debrid サービスを入力してから、インストールリンク（manifest.json で終わる）をコピーして下に貼り付けます。",
@@ -1822,6 +1831,7 @@ const ja: Strings = {
 }
 
 const zh: Strings = {
+  newLinkCopied: "已复制链接",
   addService: "添加服务",
   otherService: "其他插件",
   serviceSteps: "打开 {name} 的设置，填入你的 debrid 服务，然后复制安装链接（以 manifest.json 结尾）并粘贴到下方。",
@@ -2024,6 +2034,7 @@ const zh: Strings = {
 }
 
 const id: Strings = {
+  newLinkCopied: "Tautan disalin",
   addService: "Tambah layanan",
   otherService: "Add-on lain",
   serviceSteps: "Buka pengaturan {name}, isi layanan debrid-mu, lalu salin tautan instal (berakhiran manifest.json) dan tempel di bawah.",

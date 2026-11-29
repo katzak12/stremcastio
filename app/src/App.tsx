@@ -1289,38 +1289,6 @@ function Main() {
           </Card>
         )}
 
-        {clipHasUrl && !playingNow && (
-          <Card title={t.clipboardFound}>
-            <View style={styles.row}>
-              {Platform.OS === 'ios' && Clipboard.isPasteButtonAvailable ? (
-              <Clipboard.ClipboardPasteButton
-                acceptedContentTypes={['plain-text', 'url']}
-                displayMode="iconAndLabel"
-                cornerStyle="capsule"
-                backgroundColor={colors.accent}
-                foregroundColor="#FFFFFF"
-                style={{ height: 44, width: 150 }}
-                onPress={(data) => {
-                  markClipHandled()
-                  if (data.type === 'text') acceptText(data.text)
-                }}
-              />
-              ) : (
-                <Button
-                  label={t.pasteLink}
-                  kind="primary"
-                  small
-                  onPress={async () => {
-                    const text = await Clipboard.getStringAsync()
-                    markClipHandled()
-                    acceptText(text)
-                  }}
-                />
-              )}
-              <Button label="✕" small onPress={markClipHandled} />
-            </View>
-          </Card>
-        )}
 
         {/* ---------- video ---------- */}
         <Card title={t.videoTitle}>
@@ -1378,9 +1346,22 @@ function Main() {
             ) : (
               <Button
                 label={t.pasteLink}
-                kind={stream ? 'secondary' : 'primary'}
+                kind={stream && !clipHasUrl ? 'secondary' : 'primary'}
                 onPress={async () => acceptText(await Clipboard.getStringAsync())}
               />
+            )}
+            {clipHasUrl && !playingNow && (
+              // A link was just copied (e.g. in Stremio): say so next to Paste instead of a second Paste button.
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.newLinkCopied} ✕`}
+                onPress={markClipHandled}
+                hitSlop={8}
+                style={[styles.row, { gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accentDim }]}
+              >
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 13 }}>{t.newLinkCopied}</Text>
+                <Text style={{ color: colors.muted, fontSize: 13 }}>✕</Text>
+              </Pressable>
             )}
           </View>
           {!stream && (
