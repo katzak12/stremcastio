@@ -11,7 +11,6 @@ import GoogleCast, {
   MediaPlayerState,
   useCastDevice,
   useDevices,
-  useCastSession,
   useCastState,
   useMediaStatus,
   useRemoteMediaClient,
@@ -32,11 +31,11 @@ import { fetchDetails, formatClock, formatRuntime, type MediaDetails } from './l
 import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, warmUpHls, type RdStream } from './lib/realDebrid'
 import { isRemote, relayVttUrl, uploadLocalSubtitle } from './lib/relay'
 import { onRelayBusy } from './lib/relayBusy'
-import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
+import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, unsupportedAudio } from './lib/streams'
 import { clearResume, getResume, saveResume } from './lib/resume'
 import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
 import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
-import { describeStream, extractUrl, idFromStremio, sameMediaUrl, type StreamInfo } from './lib/stream'
+import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib/stream'
 import { checkForUpdate, type Update } from './lib/updates'
 import { lastError, saveError } from './lib/crashLog'
 import { reportUrl } from './lib/report'
@@ -124,6 +123,8 @@ function Main() {
   const [customSub, setCustomSub] = useState('')
   const [offsetMs, setOffsetMs] = useState(0)
   const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  busyRef.current = busy
   const [castError, setCastError] = useState<string | null>(null)
   const [pendingCast, setPendingCast] = useState(false)
   const [reconnecting, setReconnecting] = useState(false)
@@ -292,35 +293,11 @@ function Main() {
     }
   }, [stream, settings?.relayUrl])
 
-  const rdAvailableFor = (url: string) => !!settings?.rdAuth || !!rdKeyFromStreamUrl(url)
-
-  // "Cast to TV" from Stremio: find the streams on the phone (the user's own add-on), let them pick one.
-  const [picker, setPicker] = useState<{
-    status: 'loading' | 'ready' | 'none' | 'noaddon'
-    streams: StreamCandidate[]
-  } | null>(null)
-  const settingsRef = useRef(settings)
-  settingsRef.current = settings
-  const pickedId = useRef<string | null>(null)
-  const openStreamPicker = useCallback(async (pick: { type: 'movie' | 'series'; id: string }) => {
-    pickedId.current = pick.id
-    const s = settingsRef.current
-    const addons = [...(s?.streamAddons ?? []), s?.detectedAddon].filter((a): a is string => !!a)
-    if (addons.length === 0) return setPicker({ status: 'noaddon', streams: [] })
-    setPicker({ status: 'loading', streams: [] })
-    try {
-      const canFixAudio = !!s?.rdAuth || addons.some((a) => /realdebrid=/i.test(a))
-      const streams = await listStreams(addons, pick.type, pick.id, canFixAudio)
-      setPicker({ status: streams.length ? 'ready' : 'none', streams })
-    } catch {
-      setPicker({ status: 'none', streams: [] })
-    }
-  }, [])
 
   useIncoming(
     useCallback(
-      (inc: Incoming) => (inc.pick ? openStreamPicker(inc.pick) : acceptStream(inc.streamUrl, inc.subtitles, inc.title)),
-      [acceptStream, openStreamPicker],
+      (inc: Incoming) => acceptStream(inc.streamUrl, inc.subtitles, inc.title),
+      [acceptStream],
     ),
   )
 
@@ -724,6 +701,13 @@ function Main() {
     ((!!chosenAudio && (!chosenAudio.isDefault || !chosenAudio.playable)) ||
       (audioTracksForStream.length === 0 && !!unsupportedAudio(stream.filename)))
   needsRdRef.current = needsRd
+  const audioNote: { kind: 'switched' | 'rd' | 'silent'; text: string } | null = autoSwitchedFrom
+    ? { kind: 'switched', text: t.switchedToDolby }
+    : badAudio
+      ? { kind: 'silent', text: t.audioUnsupported.replace('{codec}', badAudio) }
+      : needsRd
+        ? { kind: 'rd', text: t.rdWarning }
+        : null
 
   /** The user picked a subtitle: for a series, remember language + source for the next episodes. */
   const rememberSubtitle = (key: string) => {
@@ -1097,6 +1081,7 @@ function Main() {
       return
     }
     const retry = (tvError: boolean) => {
+      if (busyRef.current) return
       if (watch.retries >= 2) {
         loadWatch.current = null
         setCastError(t.tvCouldNotPlay)
@@ -1256,10 +1241,7 @@ function Main() {
   }, [playingNow, stream, tvContentUrl])
 
   const subtitlesOn = activeIds.includes(SUBTITLE_TRACK_ID)
-  const toggleSubtitles = () => {
-    const others = activeIds.filter((x) => x !== SUBTITLE_TRACK_ID)
-    client?.setActiveTrackIds(subtitlesOn ? others : [SUBTITLE_TRACK_ID, ...others]).catch(() => {})
-  }
+
   /** Stop the video on the TV and disconnect. */
   const stopCasting = () => {
     GoogleCast.getSessionManager().endCurrentSession(true).catch(() => {})
@@ -1318,6 +1300,9 @@ function Main() {
     }
     stuckSince.current ??= Date.now()
     const timer = setTimeout(async () => {
+      // One supervisor at a time: right after a load the start-up watch (loadWatch) decides; while the app is
+      // still preparing a load (e.g. warming up Real-Debrid) nobody reloads.
+      if (loadWatch.current || busyRef.current) return
       if (Date.now() - lastUnstick.current < 2 * 60000) return
       lastUnstick.current = Date.now()
       const pos = (await client.getStreamPosition().catch(() => null)) ?? position ?? 0
@@ -1385,41 +1370,22 @@ function Main() {
           {stream ? (
             <View style={{ gap: 10 }}>
               <VideoInfo stream={stream} details={details} />
-              {autoSwitchedFrom && (
-                <View style={[styles.selectRow, { gap: 8 }]}>
-                  <Text style={styles.muted}>{t.switchedToDolby}</Text>
-                  <Button label={t.useOriginal} small onPress={undoAutoSwitch} />
-                </View>
-              )}
-              {needsRd && !badAudio && !autoSwitchedFrom && (
-                
-                <View style={[styles.selectRow, { gap: 8, borderColor: colors.warn }]}>
-                  <Text style={{ color: colors.warn }}>{t.rdWarning}</Text>
-                  {altSearch === 'searching' ? (
+              {audioNote && (
+                // One note about sound the TV can't play: switched to a Dolby version / converted by Real-Debrid / silent.
+                <View style={[styles.selectRow, { gap: 8 }, audioNote.kind !== 'switched' && { borderColor: colors.warn }]}>
+                  <Text style={audioNote.kind === 'switched' ? styles.muted : { color: colors.warn }}>{audioNote.text}</Text>
+                  {audioNote.kind === 'switched' ? (
+                    <Button label={t.useOriginal} small onPress={undoAutoSwitch} />
+                  ) : altSearch === 'searching' ? (
                     <View style={styles.row}>
                       <ActivityIndicator color={colors.accent} size="small" />
                       <Text style={styles.muted}>{t.searchingDolby}</Text>
                     </View>
                   ) : (
-                    <Button label={t.findDolby} kind="primary" small onPress={findDolbyVersion} />
+                    <Button label={t.findDolby} kind="primary" small onPress={() => findDolbyVersion()} />
                   )}
-                  {altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
-                  {altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
-                </View>
-              )}
-              {badAudio && (
-                <View style={[styles.selectRow, { gap: 8, borderColor: colors.warn }]}>
-                  <Text style={{ color: colors.warn }}>{t.audioUnsupported.replace('{codec}', badAudio)}</Text>
-                  {altSearch === 'searching' ? (
-                    <View style={styles.row}>
-                      <ActivityIndicator color={colors.accent} size="small" />
-                      <Text style={styles.muted}>{t.searchingDolby}</Text>
-                    </View>
-                  ) : (
-                    <Button label={t.findDolby} kind="primary" small onPress={findDolbyVersion} />
-                  )}
-                  {altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
-                  {altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
+                  {audioNote.kind !== 'switched' && altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
+                  {audioNote.kind !== 'switched' && altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
                 </View>
               )}
               <View style={{ gap: 8 }}>
@@ -1549,28 +1515,6 @@ function Main() {
                 if (/^https?:\/\//i.test(v.trim())) setSelectedKey('custom')
               }}
             />
-        </Sheet>
-        <Sheet visible={!!picker} title={t.chooseStream} onClose={() => setPicker(null)}>
-          {picker?.status === 'loading' && (
-            <View style={styles.row}>
-              <ActivityIndicator color={colors.accent} />
-              <Text style={styles.muted}>{t.lookingForStreams}</Text>
-            </View>
-          )}
-          {picker?.status === 'none' && <Text style={styles.muted}>{t.noStreamsFound}</Text>}
-          {picker?.status === 'noaddon' && <Text style={styles.muted}>{t.pickNeedsAddon}</Text>}
-          {picker?.streams.slice(0, 25).map((c, i) => (
-            <StreamRow
-              key={c.url}
-              index={i + 1}
-              candidate={c}
-              silentOnTv={!rdAvailableFor(c.url) && !!unsupportedAudio(`${c.filename ?? ''} ${c.label}`)}
-              onPress={() => {
-                setPicker(null)
-                acceptStream(c.url, [], undefined, { ...(c.filename ? { filename: c.filename } : {}), ...idFromStremio(pickedId.current) })
-              }}
-            />
-          ))}
         </Sheet>
         <Sheet visible={sheet === 'audio'} title={t.audio} onClose={() => setSheet(null)}>
           {audioTracksForStream.map((tr) => (
@@ -2073,43 +2017,6 @@ function CastIcon({ onPress }: { onPress: () => void }) {
       <View pointerEvents="none">
         <CastButton style={{ width: ICON_SIZE, height: ICON_SIZE, tintColor: colors.text }} />
       </View>
-    </Pressable>
-  )
-}
-
-/** One stream in the picker: quality, audio, languages and size on separate lines, then the file name. */
-function StreamRow({ index, candidate, silentOnTv, onPress }: { index: number; candidate: StreamCandidate; silentOnTv: boolean; onPress: () => void }) {
-  const d = candidate.details
-  const quality = [d?.resolution, ...(d?.hdr ?? []), d?.source].filter(Boolean).join(' · ')
-  const langs = (d?.languages ?? []).map((l) => (l === 'multi' ? t.multiLanguage : langName(l))).join(', ')
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [{ padding: 12, borderRadius: 12, backgroundColor: '#1B1E27', gap: 4, opacity: pressed ? 0.7 : 1 }]}
-    >
-      <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-        <View style={[styles.row, { gap: 8, flex: 1 }]}>
-          <Badge text={String(index)} tone={index === 1 ? 'accent' : 'default'} />
-          <Text style={{ color: colors.text, fontWeight: '700', flexShrink: 1 }}>{quality || t.unknownQuality}</Text>
-        </View>
-        {d?.size ? <Text style={[styles.muted, { fontSize: 13 }]}>{d.size}</Text> : null}
-      </View>
-      {d?.audio.length ? (
-        <Text style={[styles.text, { fontSize: 14 }]}>
-          {t.audio}: {d.audio.join(' · ')}
-          {silentOnTv ? <Text style={{ color: colors.warn }}>{`  (${t.audioNoSound})`}</Text> : null}
-        </Text>
-      ) : null}
-      {langs ? (
-        <Text style={[styles.text, { fontSize: 14 }]}>
-          {t.spokenLanguages}: {langs}
-        </Text>
-      ) : null}
-      <Text style={[styles.muted, { fontSize: 12 }]}>
-        {d?.cached ? `${t.readyNow} · ` : ''}
-        {candidate.filename ?? candidate.label}
-      </Text>
     </Pressable>
   )
 }
