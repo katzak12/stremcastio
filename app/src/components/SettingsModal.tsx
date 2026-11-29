@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
-import Constants from 'expo-constants'
+import { appVersion } from '../lib/appVersion'
 import * as Linking from 'expo-linking'
 import { useState } from 'react'
 import { Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
@@ -345,8 +345,7 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
 
           <Card title="Info">
             <Text style={styles.muted} selectable>
-              StremCastio {Constants.expoConfig?.version ?? '?'}
-              {Platform.OS === 'ios' && Constants.expoConfig?.ios?.buildNumber ? ` (${Constants.expoConfig.ios.buildNumber})` : ''}
+              StremCastio {appVersion()}
             </Text>
             <Text style={[styles.muted, { fontSize: 12 }]}>{t.fanProject}</Text>
             {diagnostics ? (
@@ -361,7 +360,7 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
               onPress={() =>
                 Linking.openURL(
                   reportUrl({
-                    version: `${Constants.expoConfig?.version ?? '?'} (${Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode ?? '?'})`,
+                    version: appVersion(),
                     platform: `${Platform.OS} ${Platform.Version}`,
                     diagnostics,
                   }),
@@ -373,7 +372,7 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
               label={copiedDiag ? t.linkCopied : t.copyDiagnostics}
               small
               onPress={async () => {
-                const version = `StremCastio ${Constants.expoConfig?.version ?? '?'} (${Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode ?? '?'}) ${Platform.OS}`
+                const version = `StremCastio ${appVersion()} ${Platform.OS}`
                 await Clipboard.setStringAsync([version, diagnostics ?? ''].join('\n'))
                 setCopiedDiag(true)
               }}

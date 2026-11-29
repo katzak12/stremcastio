@@ -4,7 +4,7 @@ import { getLocales } from 'expo-localization'
 import { useCallback, useEffect, useState } from 'react'
 import { normalizeLook, STANDARD_LOOK, type SubtitleBackground, type SubtitleColor, type SubtitleEdge, type SubtitleFont, type SubtitleLook } from './cast'
 import { APP_LANGUAGES } from './i18n'
-import { withEnglishFirst } from './languages'
+import { LANGUAGE_CHOICES, withEnglishFirst } from './languages'
 import type { RdAuth } from './realDebrid'
 import { OPENSUBTITLES_ADDON } from './subtitles'
 
@@ -52,9 +52,19 @@ export function phoneAppLanguage(): string {
   }
 }
 
+/** Subtitle languages for a new install: English plus the phone's language when it is another one. */
+function phoneSubtitleLanguages(): string[] {
+  try {
+    const code = getLocales()[0]?.languageCode?.toLowerCase()
+    return withEnglishFirst(code && LANGUAGE_CHOICES.some((l) => l.key === code) ? [code] : [])
+  } catch {
+    return ['en']
+  }
+}
+
 export function defaultSettings(): Settings {
   return {
-    languages: ['en'],
+    languages: phoneSubtitleLanguages(),
     appLanguage: phoneAppLanguage(),
     addons: [OPENSUBTITLES_ADDON],
     relayUrl: SHARED_RELAY,

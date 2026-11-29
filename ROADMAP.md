@@ -16,7 +16,7 @@ Wensen voor latere versies. Bovenaan = eerst.
 - **"Diagnose kopiëren"-knop** (0.7.0) in Instellingen → Info.
 - **"Link gekopieerd" alleen bij een nieuwe link** (0.7.0).
 
-- **Cast-knop in Stremio** (0.6.0): een kleine Stremio-add-on op de relay; elke stream krijgt "Cast to TV", dat StremCastio direct opent.
+- ~~**Cast-knop in Stremio** (0.6.0)~~: weer weggehaald (0.8.0 uit de app, 1.0.0 ook uit de relay), te omslachtig.
 - **Gekopieerde link herkennen** (0.6.0) en **update-melding** (0.6.0).
 
 - **Real-Debrid voor gesproken taal en geluid** (0.4.0): zonder instellen via de Torrentio-link, of "Koppel Real-Debrid" met een code. Origineel bestand als het kan, Real-Debrid als het moet.

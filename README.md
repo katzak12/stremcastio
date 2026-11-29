@@ -80,7 +80,7 @@ Step-by-step instructions (Dutch and English): [INSTALL.md](INSTALL.md).
 3. Tap **Cast to TV** and choose your TV.
 
 **iPhone:**
-1. In Stremio, copy the stream's link.
+1. In Stremio, long-press a stream → **Copy video download link**.
 2. Open StremCastio and tap **Paste**. StremCastio recognises the movie or episode and finds subtitles.
 3. Tap **Cast to TV**.
 
@@ -94,15 +94,16 @@ video never passes through it (`MEDIA_PROXY = "off"` in `worker/wrangler.toml`).
 It runs on Cloudflare's free plan, which never bills: if it ever hits the daily limit (100,000 requests; a viewer
 needs a few per film), it simply stops for the rest of that day.
 
-Choosing another spoken language, or playing TrueHD/DTS audio, goes through the viewer's own Real-Debrid
-(the key in a Torrentio link, or Settings → Real-Debrid), not through the relay.
+Sound the TV can't play (TrueHD/DTS): the app first switches to the same film with Dolby sound, which plays directly.
+Only when there is none, or another spoken language is picked, the viewer's own Real-Debrid converts the video
+(1080p; the key in a Torrentio link, or Settings → More settings → Real-Debrid), never the relay.
 
 **Your own relay (optional).** For independence, deploy your own copy, free, in about 3 minutes:
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/katzak12/stremcastio/tree/main/worker)
 
 Log in (a free Cloudflare and GitHub account), tap **Deploy**, then copy the address ending in `.workers.dev` and go
-back to the app: it checks the address and fills it in (same button under **Settings → Relay**). On your own relay
+back to the app: it checks the address and fills it in (same button under **Settings → Subtitle relay**). On your own relay
 you can set `MEDIA_PROXY = "on"` to also switch audio tracks for viewers without Real-Debrid (the film then passes
 through your relay).
 
