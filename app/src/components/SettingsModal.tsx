@@ -11,6 +11,7 @@ import { pingRelay } from '../lib/relay'
 import { lookFromSettings, lookToSettings, SHARED_RELAY, type Settings } from '../lib/settings'
 import { addonBase } from '../lib/subtitles'
 import { serviceOf, STREAM_SERVICES } from '../lib/streamServices'
+import { reportUrl } from '../lib/report'
 import { LanguagePicker } from './LanguagePicker'
 import { RealDebridCard } from './RealDebridCard'
 import { SubtitlePreview } from './SubtitlePreview'
@@ -353,6 +354,21 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
                 {diagnostics}
               </Text>
             ) : null}
+            <Button
+              label={t.reportProblem}
+              kind="primary"
+              small
+              onPress={() =>
+                Linking.openURL(
+                  reportUrl({
+                    version: `${Constants.expoConfig?.version ?? '?'} (${Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode ?? '?'})`,
+                    platform: `${Platform.OS} ${Platform.Version}`,
+                    diagnostics,
+                  }),
+                ).catch(() => {})
+              }
+            />
+            <Text style={[styles.muted, { fontSize: 12 }]}>{t.reportHint}</Text>
             <Button
               label={copiedDiag ? t.linkCopied : t.copyDiagnostics}
               small

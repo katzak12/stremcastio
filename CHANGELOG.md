@@ -4,6 +4,8 @@ What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- "Report a problem" (Settings → More settings → Info, and on the error screen): opens a GitHub issue with the app version and diagnostics filled in; links and keys are left out.
 ### Changed
 - New app icon: a white play button between cast waves, on purple (designed by Guus).
 - Introduction: the Stremio picture now looks like Stremio's long-press menu, with "Copy video download link" lit up.

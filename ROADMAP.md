@@ -8,6 +8,9 @@ Wensen voor latere versies. Bovenaan = eerst.
 
 ## Klaar
 
+- **"Probleem melden"-knop**: in Instellingen → Meer instellingen → Info en op het foutscherm. Opent GitHub met versie en diagnose ingevuld (links en sleutels weggelaten).
+- **Nieuw icoon** naar Guus' eigen tekening.
+
 - **Synchrone ondertitels** (0.7.0): OpenSubtitles-vingerafdruk van het bestand + ondertitels van dezelfde release bovenaan ("Beste match").
 - **Ondertitel onthouden per serie** (0.7.0) en **volgende aflevering in je gekozen taal** (via Real-Debrid als dat nodig is).
 - **"Diagnose kopiëren"-knop** (0.7.0) in Instellingen → Info.
