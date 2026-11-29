@@ -2,6 +2,8 @@
 // Besides English we ship languages whose speakers are least likely to be comfortable in English.
 
 const en = {
+  reportProblem: "Report a problem",
+  reportHint: "Opens GitHub with the details filled in (needs a free GitHub account). Links and keys are left out.",
   fanProject: "A fan project, not affiliated with or endorsed by Stremio. Made because casting from Stremio through VLC left the subtitles behind.",
   newLinkCopied: "Link copied",
   addService: "Add a service",
@@ -208,6 +210,8 @@ const en = {
 export type Strings = typeof en
 
 const nl: Strings = {
+  reportProblem: "Probleem melden",
+  reportHint: "Opent GitHub met de gegevens al ingevuld (gratis GitHub-account nodig). Links en sleutels worden weggelaten.",
   fanProject: "Een fanproject, niet van of goedgekeurd door Stremio. Gemaakt omdat casten vanuit Stremio via VLC de ondertitels niet meenam.",
   newLinkCopied: "Link gekopieerd",
   addService: "Dienst toevoegen",
@@ -412,6 +416,8 @@ const nl: Strings = {
 }
 
 const es: Strings = {
+  reportProblem: "Informar de un problema",
+  reportHint: "Abre GitHub con los datos ya rellenados (necesita una cuenta gratuita de GitHub). Se omiten enlaces y claves.",
   fanProject: "Un proyecto de fans, sin relación ni respaldo de Stremio. Hecho porque al enviar desde Stremio con VLC los subtítulos no llegaban.",
   newLinkCopied: "Enlace copiado",
   addService: "Añadir un servicio",
@@ -616,6 +622,8 @@ const es: Strings = {
 }
 
 const pt: Strings = {
+  reportProblem: "Relatar um problema",
+  reportHint: "Abre o GitHub com os dados já preenchidos (precisa de uma conta gratuita do GitHub). Links e chaves ficam de fora.",
   fanProject: "Um projeto de fã, sem ligação nem aprovação do Stremio. Feito porque transmitir do Stremio pelo VLC deixava as legendas para trás.",
   newLinkCopied: "Link copiado",
   addService: "Adicionar um serviço",
@@ -820,6 +828,8 @@ const pt: Strings = {
 }
 
 const fr: Strings = {
+  reportProblem: "Signaler un problème",
+  reportHint: "Ouvre GitHub avec les détails déjà remplis (compte GitHub gratuit requis). Les liens et clés sont retirés.",
   fanProject: "Un projet de fan, non affilié à Stremio ni approuvé par lui. Créé parce que diffuser depuis Stremio via VLC laissait les sous-titres de côté.",
   newLinkCopied: "Lien copié",
   addService: "Ajouter un service",
@@ -1024,6 +1034,8 @@ const fr: Strings = {
 }
 
 const it: Strings = {
+  reportProblem: "Segnala un problema",
+  reportHint: "Apre GitHub con i dettagli già compilati (serve un account GitHub gratuito). Link e chiavi vengono omessi.",
   fanProject: "Un progetto di fan, non affiliato né approvato da Stremio. Nato perché trasmettere da Stremio con VLC perdeva i sottotitoli.",
   newLinkCopied: "Link copiato",
   addService: "Aggiungi un servizio",
@@ -1228,6 +1240,8 @@ const it: Strings = {
 }
 
 const tr: Strings = {
+  reportProblem: "Sorun bildir",
+  reportHint: "GitHub’ı ayrıntılar doldurulmuş olarak açar (ücretsiz GitHub hesabı gerekir). Bağlantılar ve anahtarlar çıkarılır.",
   fanProject: "Bir hayran projesi; Stremio ile bağlantılı değildir ve Stremio tarafından onaylanmamıştır. Stremio'dan VLC ile yansıtınca altyazılar gelmediği için yapıldı.",
   newLinkCopied: "Bağlantı kopyalandı",
   addService: "Hizmet ekle",
@@ -1432,6 +1446,8 @@ const tr: Strings = {
 }
 
 const ru: Strings = {
+  reportProblem: "Сообщить о проблеме",
+  reportHint: "Открывает GitHub с уже заполненными данными (нужен бесплатный аккаунт GitHub). Ссылки и ключи не передаются.",
   fanProject: "Фанатский проект, не связан со Stremio и не одобрен им. Сделан, потому что при трансляции из Stremio через VLC терялись субтитры.",
   newLinkCopied: "Ссылка скопирована",
   addService: "Добавить сервис",
@@ -1636,6 +1652,8 @@ const ru: Strings = {
 }
 
 const ja: Strings = {
+  reportProblem: "問題を報告",
+  reportHint: "詳細を入力済みの状態で GitHub を開きます（無料の GitHub アカウントが必要）。リンクとキーは含まれません。",
   fanProject: "ファンプロジェクトです。Stremio とは無関係で、承認も受けていません。Stremio から VLC でキャストすると字幕が届かなかったため作りました。",
   newLinkCopied: "リンクをコピー済み",
   addService: "サービスを追加",
@@ -1840,6 +1858,8 @@ const ja: Strings = {
 }
 
 const zh: Strings = {
+  reportProblem: "报告问题",
+  reportHint: "打开已填好信息的 GitHub 页面（需要免费 GitHub 账号）。链接和密钥会被去除。",
   fanProject: "粉丝项目，与 Stremio 无关，也未获其认可。因为通过 VLC 从 Stremio 投屏时字幕会丢失而制作。",
   newLinkCopied: "已复制链接",
   addService: "添加服务",
@@ -2044,6 +2064,8 @@ const zh: Strings = {
 }
 
 const id: Strings = {
+  reportProblem: "Laporkan masalah",
+  reportHint: "Membuka GitHub dengan detail sudah terisi (perlu akun GitHub gratis). Tautan dan kunci tidak disertakan.",
   fanProject: "Proyek penggemar, tidak berafiliasi dengan atau didukung oleh Stremio. Dibuat karena cast dari Stremio lewat VLC tidak membawa subtitle.",
   newLinkCopied: "Tautan disalin",
   addService: "Tambah layanan",

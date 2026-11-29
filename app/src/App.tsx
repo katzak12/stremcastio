@@ -39,6 +39,7 @@ import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
 import { describeStream, extractUrl, idFromStremio, sameMediaUrl, type StreamInfo } from './lib/stream'
 import { checkForUpdate, type Update } from './lib/updates'
 import { lastError, saveError } from './lib/crashLog'
+import { reportUrl } from './lib/report'
 import { remoteOsHash } from './lib/osHash'
 import { pasteboardChangeCount } from '../modules/pasteboard-state/src'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -94,6 +95,15 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
         <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{t.somethingWrong}</Text>
         <Text style={[styles.muted, { textAlign: 'center' }]}>{t.somethingWrongHint}</Text>
         <Button label={t.tryAgain} kind="primary" onPress={() => this.setState({ failed: false })} />
+        <Button
+          label={t.reportProblem}
+          kind="ghost"
+          onPress={async () => {
+            const error = await lastError()
+            const version = `${Constants.expoConfig?.version ?? '?'} (${Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode ?? '?'})`
+            Linking.openURL(reportUrl({ version, platform: `${Platform.OS} ${Platform.Version}`, error })).catch(() => {})
+          }}
+        />
       </View>
     )
   }

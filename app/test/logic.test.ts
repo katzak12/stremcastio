@@ -139,3 +139,16 @@ test('searchSubtitles end-to-end with mocked add-ons', async () => {
     globalThis.fetch = realFetch
   }
 })
+
+import { redact, reportUrl } from '../src/lib/report'
+test('report: links keep only their host, keys are hidden', () => {
+  const d = 'Sent: https://torrentio.strem.fun/resolve/realdebrid/ABCDEFGHIJKLMNOPQRSTUVWXYZ123456/abc/null/0/x.mkv\nTV: LG · PLAYING'
+  const r = redact(d)
+  assert.equal(r.includes('ABCDEFGHIJKLMNOPQRSTUVWXYZ123456'), false)
+  assert.match(r, /\[link: torrentio\.strem\.fun\]/)
+  assert.match(r, /TV: LG · PLAYING/)
+  assert.equal(redact('key apikey_0123456789abcdefghijklmnop end'), 'key [hidden] end')
+  const url = reportUrl({ version: '0.9.1 (34)', platform: 'ios', diagnostics: d })
+  assert.match(url, /^https:\/\/github\.com\/katzak12\/stremcastio\/issues\/new\?title=/)
+  assert.equal(decodeURIComponent(url).includes('ABCDEFGHIJKLMNOPQRSTUVWXYZ123456'), false)
+})
