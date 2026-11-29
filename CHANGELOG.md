@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 ### Changed
+- New app icon: a white play button between cast waves, on purple (designed by Guus).
 - Introduction: the Stremio picture now looks like Stremio's long-press menu, with "Copy video download link" lit up.
 
 ## [0.9.1] - 2026-11-29
