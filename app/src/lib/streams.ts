@@ -40,24 +40,6 @@ export function unsupportedAudio(text: string): string | null {
   return null
 }
 
-/**
- * Streams that often don't play when cast: full Blu-ray copies (remux), Dolby Vision profile 7 (two-layer, only
- * Blu-ray players handle it) and very large files (bitrate too high for Wi-Fi). Returns a short reason, or null.
- */
-export function heavyStream(text: string, runtimeMinutes?: number): string | null {
-  const t = text.replace(/[._]/g, ' ')
-  const gb = Math.max(0, ...[...text.matchAll(/(\d+(?:[.,]\d+)?)\s*GB\b/gi)].map((m) => Number(m[1].replace(',', '.'))))
-  if (/\b(bd|uhd)?\s?remux\b/i.test(t)) return 'Remux'
-  if (/\bdv\s?p7\b|\bprofile\s?7\b|\bdovi\s?p7\b/i.test(t)) return 'Dolby Vision P7'
-  // With the runtime known, judge by bitrate: a 28 GB episode of an hour is as heavy as a 56 GB film of two hours.
-  if (gb > 0 && runtimeMinutes && runtimeMinutes > 0) {
-    const mbps = (gb * 8000) / (runtimeMinutes * 60)
-    if (mbps > 45) return `${Math.round(mbps)} Mbit/s`
-  }
-  if (gb > 40) return `${Math.round(gb)} GB`
-  return null
-}
-
 /** Dolby Digital / Dolby Digital Plus (incl. Atmos over DD+): plays in 5.1 through HDMI. */
 export function hasDolbyAudio(text: string): boolean {
   return /\b(ddp?|dd\+|e?-?ac-?3|dolby digital)( ?\d[ .]?\d)?\b/i.test(text.replace(/[._]/g, ' '))
@@ -81,7 +63,7 @@ function groupOf(text: string): string | undefined {
 export function pickBestStream(
   streams: AddonStream[],
   currentFilename: string,
-  opts: { requireSupportedAudio?: boolean; excludeUrl?: string; avoidHeavy?: boolean } = {},
+  opts: { requireSupportedAudio?: boolean; excludeUrl?: string } = {},
 ): StreamCandidate | null {
   const wantTags = tagsOf(currentFilename)
   const wantGroup = groupOf(currentFilename)
@@ -94,11 +76,8 @@ export function pickBestStream(
     if (opts.excludeUrl && s.url === opts.excludeUrl) return
     const audioBad = unsupportedAudio(`${text} ${name}`) != null
     if (audioBad && opts.requireSupportedAudio) return
-    const heavy = heavyStream(`${text} ${name}`) != null
-    if (heavy && opts.avoidHeavy) return
     let score = -i * 0.5 // add-on order is a decent default
     if (audioBad) score -= 60 // likely silent on the TV
-    if (heavy) score -= 50 // full Blu-ray copies often don't play when cast
     if (hasDolbyAudio(`${text} ${name}`)) score += 8
     for (const tag of tagsOf(text + ' ' + name)) if (wantTags.has(tag)) score += 10
     const group = groupOf(s.behaviorHints?.filename ?? (s.title ?? '').split('\n')[0])
@@ -144,11 +123,9 @@ export async function findPlayableAudioStream(opts: {
   videoId: string
   currentUrl: string
   currentFilename: string
-  /** Also skip remuxes, Dolby Vision P7 and huge files. */
-  avoidHeavy?: boolean
 }): Promise<StreamCandidate | null> {
   const all = await fetchStreams(opts.addons, opts.type, opts.videoId)
-  return pickBestStream(all, opts.currentFilename, { requireSupportedAudio: true, excludeUrl: opts.currentUrl, avoidHeavy: opts.avoidHeavy })
+  return pickBestStream(all, opts.currentFilename, { requireSupportedAudio: true, excludeUrl: opts.currentUrl })
 }
 
 /**
@@ -166,7 +143,6 @@ export function rankStreams(streams: AddonStream[], opts: { canFixAudio: boolean
       if (/\+\]/.test(name) || /\[(rd|pm|ad|dl|oc|tb)\+/i.test(name)) score += 1000
       if (/download/i.test(name) && !/\+/.test(name)) score -= 1000
       if (!opts.canFixAudio && unsupportedAudio(`${text} ${name}`)) score -= 500
-      if (heavyStream(`${text} ${name}`)) score -= 300 // full Blu-ray copies often don't play when cast
       const lines = (s.title ?? '').split('\n')
       return {
         score,

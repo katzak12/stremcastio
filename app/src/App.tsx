@@ -32,7 +32,7 @@ import { fetchDetails, formatClock, formatRuntime, type MediaDetails } from './l
 import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, type RdStream } from './lib/realDebrid'
 import { isRemote, relayVttUrl, uploadLocalSubtitle } from './lib/relay'
 import { onRelayBusy } from './lib/relayBusy'
-import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, heavyStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
+import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
 import { clearResume, getResume, saveResume } from './lib/resume'
 import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
 import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
@@ -705,7 +705,16 @@ function Main() {
         : null
       : unsupportedAudio(stream.filename)
 
-  const heavy = stream ? heavyStream(stream.filename, details?.runtimeMinutes) : null
+  // The file's own sound can't play on the TV (TrueHD/DTS) or another track was picked, so Real-Debrid has to convert
+  // the video. That often doesn't start on the TV (Guus, 2026-11-29: Blade Runner and Stranger Things remuxes stayed on
+  // "Default Media Receiver"; big files with Dolby sound played fine). Offer a version with Dolby sound instead.
+  const needsRd =
+    !!stream &&
+    !audioPending &&
+    rdAvailable &&
+    rdBroken.current !== stream.url &&
+    ((!!chosenAudio && (!chosenAudio.isDefault || !chosenAudio.playable)) ||
+      (audioTracksForStream.length === 0 && !!unsupportedAudio(stream.filename)))
 
   /** The user picked a subtitle: for a series, remember language + source for the next episodes. */
   const rememberSubtitle = (key: string) => {
@@ -750,7 +759,7 @@ function Main() {
     reloadForAudio.current = isPlayingOurs
   }
 
-  const findDolbyVersion = async (avoidHeavy = false) => {
+  const findDolbyVersion = async () => {
     if (!stream || !settings) return
     const addons = [...settings.streamAddons, addonFromStreamUrl(stream.url)].filter((a): a is string => !!a)
     if (addons.length === 0) return setAltSearch('noaddon')
@@ -765,7 +774,6 @@ function Main() {
         videoId: id,
         currentUrl: stream.url,
         currentFilename: stream.filename,
-        avoidHeavy,
       })
       if (!candidate) return setAltSearch('notfound')
       const described = describeStream(candidate.url)
@@ -1344,17 +1352,17 @@ function Main() {
           {stream ? (
             <View style={{ gap: 10 }}>
               <VideoInfo stream={stream} details={details} />
-              {heavy && !badAudio && (
-                // Full Blu-ray copies (remux, Dolby Vision P7, huge files) often don't start on the TV (Guus, 2026-11-29).
+              {needsRd && !badAudio && (
+                
                 <View style={[styles.selectRow, { gap: 8, borderColor: colors.warn }]}>
-                  <Text style={{ color: colors.warn }}>{t.heavyWarning.replace('{why}', heavy)}</Text>
+                  <Text style={{ color: colors.warn }}>{t.rdWarning}</Text>
                   {altSearch === 'searching' ? (
                     <View style={styles.row}>
                       <ActivityIndicator color={colors.accent} size="small" />
                       <Text style={styles.muted}>{t.searchingDolby}</Text>
                     </View>
                   ) : (
-                    <Button label={t.findLighter} kind="primary" small onPress={() => findDolbyVersion(true)} />
+                    <Button label={t.findDolby} kind="primary" small onPress={findDolbyVersion} />
                   )}
                   {altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
                   {altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
@@ -1369,7 +1377,7 @@ function Main() {
                       <Text style={styles.muted}>{t.searchingDolby}</Text>
                     </View>
                   ) : (
-                    <Button label={t.findDolby} kind="primary" small onPress={() => findDolbyVersion(!!heavy)} />
+                    <Button label={t.findDolby} kind="primary" small onPress={findDolbyVersion} />
                   )}
                   {altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
                   {altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
@@ -1716,7 +1724,7 @@ function Main() {
           <Card>
             <Text style={{ color: colors.danger }}>{castError}</Text>
             {stream && altSearch !== 'searching' && (
-              <Button label={t.findLighter} small onPress={() => findDolbyVersion(true)} />
+              <Button label={t.findLighter} small onPress={findDolbyVersion} />
             )}
           </Card>
         )}

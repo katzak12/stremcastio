@@ -2,7 +2,7 @@
 // Besides English we ship languages whose speakers are least likely to be comfortable in English.
 
 const en = {
-  heavyWarning: "This is a full Blu-ray copy ({why}). Those often don't play when cast.",
+  rdWarning: "This sound (TrueHD/DTS or another track) has to be converted by Real-Debrid, and that often doesn't start on the TV. A version with Dolby sound (DD/DD+) plays right away.",
   findLighter: "Find a version that plays",
   changeTv: "Change TV",
   reportProblem: "Report a problem",
@@ -213,7 +213,7 @@ const en = {
 export type Strings = typeof en
 
 const nl: Strings = {
-  heavyWarning: "Dit is een volledige Blu-ray-kopie ({why}). Die speelt vaak niet af bij casten.",
+  rdWarning: "Dit geluid (TrueHD/DTS of een ander spoor) moet door Real-Debrid worden omgezet, en dat start vaak niet op de tv. Een versie met Dolby-geluid (DD/DD+) speelt meteen.",
   findLighter: "Zoek een versie die speelt",
   changeTv: "Andere tv",
   reportProblem: "Probleem melden",
@@ -422,7 +422,7 @@ const nl: Strings = {
 }
 
 const es: Strings = {
-  heavyWarning: "Es una copia completa de Blu-ray ({why}). Suelen no reproducirse al enviarlas a la TV.",
+  rdWarning: "Este audio (TrueHD/DTS u otra pista) lo tiene que convertir Real-Debrid, y eso a menudo no arranca en la TV. Una versión con sonido Dolby (DD/DD+) se reproduce al momento.",
   findLighter: "Buscar una versión que funcione",
   changeTv: "Cambiar TV",
   reportProblem: "Informar de un problema",
@@ -631,7 +631,7 @@ const es: Strings = {
 }
 
 const pt: Strings = {
-  heavyWarning: "É uma cópia completa de Blu-ray ({why}). Costuma não tocar ao transmitir.",
+  rdWarning: "Este áudio (TrueHD/DTS ou outra faixa) precisa ser convertido pelo Real-Debrid, e isso muitas vezes não inicia na TV. Uma versão com som Dolby (DD/DD+) toca na hora.",
   findLighter: "Encontrar uma versão que funcione",
   changeTv: "Trocar TV",
   reportProblem: "Relatar um problema",
@@ -840,7 +840,7 @@ const pt: Strings = {
 }
 
 const fr: Strings = {
-  heavyWarning: "C’est une copie Blu-ray complète ({why}). Elle se lit souvent mal en diffusion.",
+  rdWarning: "Ce son (TrueHD/DTS ou une autre piste) doit être converti par Real-Debrid, ce qui démarre souvent mal sur la TV. Une version avec son Dolby (DD/DD+) se lance tout de suite.",
   findLighter: "Trouver une version qui marche",
   changeTv: "Autre TV",
   reportProblem: "Signaler un problème",
@@ -1049,7 +1049,7 @@ const fr: Strings = {
 }
 
 const it: Strings = {
-  heavyWarning: "È una copia Blu-ray completa ({why}). Spesso non parte quando la trasmetti.",
+  rdWarning: "Questo audio (TrueHD/DTS o un’altra traccia) va convertito da Real-Debrid, e spesso non parte sulla TV. Una versione con audio Dolby (DD/DD+) parte subito.",
   findLighter: "Trova una versione che funziona",
   changeTv: "Cambia TV",
   reportProblem: "Segnala un problema",
@@ -1258,7 +1258,7 @@ const it: Strings = {
 }
 
 const tr: Strings = {
-  heavyWarning: "Bu tam bir Blu-ray kopyası ({why}). Yansıtınca çoğu zaman oynatılmaz.",
+  rdWarning: "Bu ses (TrueHD/DTS veya başka bir parça) Real-Debrid tarafından dönüştürülmeli ve bu çoğu zaman TV’de başlamaz. Dolby sesli (DD/DD+) bir sürüm hemen oynar.",
   findLighter: "Oynayan bir sürüm bul",
   changeTv: "TV değiştir",
   reportProblem: "Sorun bildir",
@@ -1467,7 +1467,7 @@ const tr: Strings = {
 }
 
 const ru: Strings = {
-  heavyWarning: "Это полная копия Blu-ray ({why}). При трансляции такие часто не запускаются.",
+  rdWarning: "Этот звук (TrueHD/DTS или другая дорожка) должен конвертировать Real-Debrid, и на ТВ это часто не запускается. Версия со звуком Dolby (DD/DD+) играет сразу.",
   findLighter: "Найти версию, которая играет",
   changeTv: "Другой ТВ",
   reportProblem: "Сообщить о проблеме",
@@ -1676,7 +1676,7 @@ const ru: Strings = {
 }
 
 const ja: Strings = {
-  heavyWarning: "Blu-ray の完全コピーです（{why}）。キャストでは再生できないことが多いです。",
+  rdWarning: "この音声（TrueHD/DTS または別のトラック）は Real-Debrid での変換が必要で、テレビでは始まらないことがよくあります。Dolby 音声（DD/DD+）のバージョンならすぐ再生できます。",
   findLighter: "再生できるバージョンを探す",
   changeTv: "テレビを変更",
   reportProblem: "問題を報告",
@@ -1885,7 +1885,7 @@ const ja: Strings = {
 }
 
 const zh: Strings = {
-  heavyWarning: "这是完整的蓝光拷贝（{why}），投屏时经常无法播放。",
+  rdWarning: "此音轨（TrueHD/DTS 或其他音轨）需要 Real-Debrid 转换，在电视上常常无法开始播放。带 Dolby 音频（DD/DD+）的版本可立即播放。",
   findLighter: "查找可播放的版本",
   changeTv: "更换电视",
   reportProblem: "报告问题",
@@ -2094,7 +2094,7 @@ const zh: Strings = {
 }
 
 const id: Strings = {
-  heavyWarning: "Ini salinan Blu-ray penuh ({why}). Biasanya tidak bisa diputar saat di-cast.",
+  rdWarning: "Suara ini (TrueHD/DTS atau trek lain) harus dikonversi Real-Debrid, dan itu sering tidak mulai di TV. Versi dengan suara Dolby (DD/DD+) langsung diputar.",
   findLighter: "Cari versi yang bisa diputar",
   changeTv: "Ganti TV",
   reportProblem: "Laporkan masalah",
