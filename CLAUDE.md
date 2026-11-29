@@ -241,6 +241,9 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   OpenSubtitles v3 search; expo prebuild for iOS/Android (Cast options, Info.plist, URL schemes, autolinking).
   v0.8.1/v0.8.2 releases were never created: `gh release create` got HTTP 403 "Resource not accessible by
   integration" (cause unknown; v0.8.0 minutes earlier worked).
+- Icon (2026-11-29, Guus's own drawing, variant "purple"): white play triangle between two arcs with chevrons above and
+  below, light-purple lines on a purple gradient (#8B6CFF → #4C2BD9). Source: app/assets/icon-source.svg; all PNGs
+  (icon, Android adaptive fg/bg/monochrome, splash, favicon) are made by scripts/make-icons.cjs.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap
