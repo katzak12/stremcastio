@@ -3,7 +3,7 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.1] - 2026-11-29
 ### Changed
 - Settings → Info, README and the AltStore description say StremCastio is a fan project, not affiliated with Stremio.
 - A newly copied link no longer shows a second Paste card; a small "Link copied" label appears next to Paste instead.
