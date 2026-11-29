@@ -32,7 +32,7 @@ import { fetchDetails, formatClock, formatRuntime, type MediaDetails } from './l
 import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, type RdStream } from './lib/realDebrid'
 import { isRemote, relayVttUrl, uploadLocalSubtitle } from './lib/relay'
 import { onRelayBusy } from './lib/relayBusy'
-import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
+import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, heavyStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
 import { clearResume, getResume, saveResume } from './lib/resume'
 import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
 import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
@@ -705,6 +705,8 @@ function Main() {
         : null
       : unsupportedAudio(stream.filename)
 
+  const heavy = stream ? heavyStream(stream.filename) : null
+
   /** The user picked a subtitle: for a series, remember language + source for the next episodes. */
   const rememberSubtitle = (key: string) => {
     if (!stream || stream.season === undefined || !imdbId) return
@@ -748,7 +750,7 @@ function Main() {
     reloadForAudio.current = isPlayingOurs
   }
 
-  const findDolbyVersion = async () => {
+  const findDolbyVersion = async (avoidHeavy = false) => {
     if (!stream || !settings) return
     const addons = [...settings.streamAddons, addonFromStreamUrl(stream.url)].filter((a): a is string => !!a)
     if (addons.length === 0) return setAltSearch('noaddon')
@@ -763,6 +765,7 @@ function Main() {
         videoId: id,
         currentUrl: stream.url,
         currentFilename: stream.filename,
+        avoidHeavy,
       })
       if (!candidate) return setAltSearch('notfound')
       const described = describeStream(candidate.url)
@@ -1225,6 +1228,12 @@ function Main() {
   }
 
   /** Our own tap on the cast icon: the SDK's own sheet (volume slider, its own player) is not used. */
+  /** Pick another TV, then cast there. */
+  const changeTv = async () => {
+    setPendingCast(true)
+    await GoogleCast.getSessionManager().endCurrentSession(false).catch(() => {})
+    setTimeout(() => openPicker(), 600)
+  }
   const onCastIconPress = () => {
     if (!connected) {
       GoogleCast.showCastDialog().catch(() => {})
@@ -1300,7 +1309,6 @@ function Main() {
           <Text style={styles.muted}>{t.tagline}</Text>
         </View>
         <View style={styles.row}>
-          <CastIcon onPress={onCastIconPress} />
           <Pressable
             accessibilityLabel={t.settings}
             onPress={() => setShowSettings(true)}
@@ -1336,6 +1344,22 @@ function Main() {
           {stream ? (
             <View style={{ gap: 10 }}>
               <VideoInfo stream={stream} details={details} />
+              {heavy && !badAudio && (
+                // Full Blu-ray copies (remux, Dolby Vision P7, huge files) often don't start on the TV (Guus, 2026-11-29).
+                <View style={[styles.selectRow, { gap: 8, borderColor: colors.warn }]}>
+                  <Text style={{ color: colors.warn }}>{t.heavyWarning.replace('{why}', heavy)}</Text>
+                  {altSearch === 'searching' ? (
+                    <View style={styles.row}>
+                      <ActivityIndicator color={colors.accent} size="small" />
+                      <Text style={styles.muted}>{t.searchingDolby}</Text>
+                    </View>
+                  ) : (
+                    <Button label={t.findLighter} kind="primary" small onPress={() => findDolbyVersion(true)} />
+                  )}
+                  {altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
+                  {altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
+                </View>
+              )}
               {badAudio && (
                 <View style={[styles.selectRow, { gap: 8, borderColor: colors.warn }]}>
                   <Text style={{ color: colors.warn }}>{t.audioUnsupported.replace('{codec}', badAudio)}</Text>
@@ -1345,7 +1369,7 @@ function Main() {
                       <Text style={styles.muted}>{t.searchingDolby}</Text>
                     </View>
                   ) : (
-                    <Button label={t.findDolby} kind="primary" small onPress={findDolbyVersion} />
+                    <Button label={t.findDolby} kind="primary" small onPress={() => findDolbyVersion(!!heavy)} />
                   )}
                   {altSearch === 'notfound' && <Text style={styles.muted}>{t.dolbyNotFound}</Text>}
                   {altSearch === 'noaddon' && <Text style={styles.muted}>{t.dolbyNeedsAddon}</Text>}
@@ -1615,7 +1639,7 @@ function Main() {
                     <Chips
                       options={[
                         { value: NONE, label: t.off },
-                        ...visibleOptions.slice(0, 8).map((o) => ({ value: o.key, label: subtitleName(o) })),
+                        ...numbered(visibleOptions.slice(0, 8).map((o) => ({ value: o.key, label: subtitleName(o) }))),
                       ]}
                       value={selected && subtitlesOn ? selected.key : NONE}
                       onChange={pickSubtitle}
@@ -1691,6 +1715,9 @@ function Main() {
         {castError && (
           <Card>
             <Text style={{ color: colors.danger }}>{castError}</Text>
+            {stream && altSearch !== 'searching' && (
+              <Button label={t.findLighter} small onPress={() => findDolbyVersion(true)} />
+            )}
           </Card>
         )}
 
@@ -1767,7 +1794,7 @@ function Main() {
       )}
 
       {endCountdown == null && stream && !isPlayingOurs && !(showBar && !playingNow) && (
-        <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28 }}>
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: 28, flexDirection: 'row', gap: 10 }}>
           <Button
             label={
               reconnecting
@@ -1782,8 +1809,12 @@ function Main() {
             loading={busy && !reconnecting}
             disabled={stream.isLocalOnly || reconnecting}
             onPress={onCastPress}
-            style={{ minHeight: 58, borderRadius: 18 }}
+            style={{ minHeight: 58, borderRadius: 18, flex: 1 }}
           />
+          {connected && !busy && !reconnecting && (
+            // One place for casting (Guus): the big button casts to the connected TV; this picks another one.
+            <Button label={t.changeTv} onPress={changeTv} style={{ minHeight: 58, borderRadius: 18 }} />
+          )}
         </View>
       )}
 
@@ -1831,6 +1862,18 @@ function NextCountdown({ label, seconds, onPlay, onCancel }: { label: string; se
       </View>
     </View>
   )
+}
+
+/** "English", "English", "Dutch" -> "English 1", "English 2", "Dutch" so the chips can be told apart. */
+function numbered<T extends { label: string }>(items: T[]): T[] {
+  const total: Record<string, number> = {}
+  for (const it of items) total[it.label] = (total[it.label] ?? 0) + 1
+  const seen: Record<string, number> = {}
+  return items.map((it) => {
+    if (total[it.label] < 2) return it
+    seen[it.label] = (seen[it.label] ?? 0) + 1
+    return { ...it, label: `${it.label} ${seen[it.label]}` }
+  })
 }
 
 function episodeLabel(next: { season: number; episode: number; name?: string }): string {
