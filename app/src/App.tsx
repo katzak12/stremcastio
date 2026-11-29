@@ -146,6 +146,8 @@ function Main() {
   const activeIds = mediaStatus?.activeTrackIds ?? []
 
   // Audio tracks inside the file (MKV), read via the relay. The chosen track decides what we cast.
+  /** Set when the app switched to a version with Dolby sound by itself (so the user can go back). */
+  const [autoSwitchedFrom, setAutoSwitchedFrom] = useState<StreamInfo | null>(null)
   const [fileAudio, setFileAudio] = useState<{ url: string; loading: boolean; tracks: FileAudioTrack[] }>({ url: '', loading: false, tracks: [] })
   const [audioPick, setAudioPick] = useState<number | null>(null)
   const rdKnown = !!stream && (!!settings?.rdAuth || !!rdKeyFromStreamUrl(stream.url))
@@ -261,6 +263,7 @@ function Main() {
     setNextUp({ status: 'idle' })
     setAudioPick(null)
     setWeCast(null)
+    setAutoSwitchedFrom(null)
     preparedFor.current = null
   }, [update])
 
@@ -765,8 +768,9 @@ function Main() {
     reloadForAudio.current = isPlayingOurs
   }
 
-  const findDolbyVersion = async () => {
+  const findDolbyVersion = async (auto = false) => {
     if (!stream || !settings) return
+    const from = stream
     const addons = [...settings.streamAddons, addonFromStreamUrl(stream.url)].filter((a): a is string => !!a)
     if (addons.length === 0) return setAltSearch('noaddon')
     setAltSearch('searching')
@@ -790,10 +794,33 @@ function Main() {
         year: stream.year,
         season: stream.season,
         episode: stream.episode,
+        imdbId: stream.imdbId ?? imdb,
       })
+      if (auto) setAutoSwitchedFrom(from)
     } catch {
       setAltSearch('notfound')
     }
+  }
+
+  // The file's own sound can't play on the TV (TrueHD/DTS as the default track): switch to the same film/episode with
+  // Dolby sound by itself. That plays the original file (4K stays 4K) and starts at once; Real-Debrid's conversion
+  // (1080p, slow start, no quick resume) is only the fallback when no such version exists (Guus, 2026-11-29).
+  const autoTried = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!stream || !settings || isPlayingOurs || autoTried.current.has(stream.url)) return
+    if (fileAudio.url !== stream.url || fileAudio.loading) return
+    const def = fileAudio.tracks.find((tr) => tr.isDefault) ?? fileAudio.tracks[0]
+    const silent = def ? !def.playable : !!unsupportedAudio(stream.filename)
+    if (!silent) return
+    autoTried.current.add(stream.url)
+    findDolbyVersion(true)
+  }, [stream, settings, fileAudio, isPlayingOurs])
+  const undoAutoSwitch = () => {
+    const from = autoSwitchedFrom
+    if (!from) return
+    setAutoSwitchedFrom(null)
+    autoTried.current.add(from.url)
+    acceptStream(from.url, [], undefined, from)
   }
 
   // ---------- next episode ----------
@@ -1358,7 +1385,13 @@ function Main() {
           {stream ? (
             <View style={{ gap: 10 }}>
               <VideoInfo stream={stream} details={details} />
-              {needsRd && !badAudio && (
+              {autoSwitchedFrom && (
+                <View style={[styles.selectRow, { gap: 8 }]}>
+                  <Text style={styles.muted}>{t.switchedToDolby}</Text>
+                  <Button label={t.useOriginal} small onPress={undoAutoSwitch} />
+                </View>
+              )}
+              {needsRd && !badAudio && !autoSwitchedFrom && (
                 
                 <View style={[styles.selectRow, { gap: 8, borderColor: colors.warn }]}>
                   <Text style={{ color: colors.warn }}>{t.rdWarning}</Text>

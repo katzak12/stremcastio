@@ -3,6 +3,10 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.6] - 2026-11-29
+### Changed
+- A film or episode whose sound your TV can't play (TrueHD/DTS) is switched by itself to the same quality with Dolby sound, so it plays directly (4K stays 4K) and starts at once. "Use the original anyway" goes back. Real-Debrid's conversion is only used when no such version exists.
+
 ## [0.9.5] - 2026-11-29
 ### Fixed
 - Real-Debrid conversion: the app first fetches the start of the converted video itself (Real-Debrid's first answer is slow), then casts, so the TV no longer gives up on "Default Media Receiver".
