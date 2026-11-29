@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 ### Changed
+- Settings → Info, README and the AltStore description say StremCastio is a fan project, not affiliated with Stremio.
 - A newly copied link no longer shows a second Paste card; a small "Link copied" label appears next to Paste instead.
 
 ## [0.9.0] - 2026-11-28

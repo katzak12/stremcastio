@@ -14,6 +14,11 @@ https://github.com/katzak12/stremcastio/releases/latest/download/altstore-source
 
 ## 🇳🇱 Nederlands
 
+> **Fanproject.** StremCastio is niet van Stremio en wordt niet door Stremio gemaakt of ondersteund. Ik heb het gemaakt
+> omdat ik een cast-knop miste in Stremio, en casten via VLC niet genoeg was: de ondertiteling kwam niet mee naar de tv.
+> Ondertitels gaan via een gratis Cloudflare-relay (standaard een gedeelde, of je eigen); de video gaat rechtstreeks
+> van je debrid-dienst naar de tv.
+
 ### iPhone met AltStore Classic (aanrader als je een Mac of pc hebt)
 
 1. Installeer **AltServer** op je Mac of Windows-pc en zet daarmee **AltStore Classic** op je iPhone (zie altstore.io, kies *AltStore Classic*, **niet** *AltStore PAL*).
@@ -58,6 +63,10 @@ https://github.com/katzak12/stremcastio/releases/latest/download/altstore-source
 ---
 
 ## 🇬🇧 English
+
+> **Fan project.** StremCastio is not made, endorsed or supported by Stremio. I made it because I missed a cast button in
+> Stremio, and casting through VLC wasn't enough: the subtitles didn't reach the TV. Subtitles go through a free
+> Cloudflare relay (a shared one by default, or your own); the video goes straight from your debrid service to the TV.
 
 ### iPhone with AltStore Classic (recommended if you have a Mac or PC)
 
