@@ -3,7 +3,7 @@
     "name": "StremCastio",
     "slug": "stremcastio",
     "scheme": "stremcastio",
-    "version": "0.9.0",
+    "version": "0.9.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -29,7 +29,7 @@
           }
         ]
       },
-      "buildNumber": "33"
+      "buildNumber": "34"
     },
     "android": {
       "package": "app.stremcastio",
@@ -95,7 +95,7 @@
           ]
         }
       ],
-      "versionCode": 33
+      "versionCode": 34
     },
     "plugins": [
       "./plugins/withCastVolumeButtons",
