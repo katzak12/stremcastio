@@ -3,6 +3,10 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Added
+- Screenshots in AltStore/SideStore and in the README.
+
 ## [0.9.4] - 2026-11-29
 ### Fixed
 - When the TV only shows "Default Media Receiver" and nothing starts, the app loads the video again by itself.

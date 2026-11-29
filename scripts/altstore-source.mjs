@@ -36,7 +36,12 @@ export function buildSource({ info, ipaSize, tag, date, notes }) {
         iconURL: `${RAW}/app/assets/icon.png`,
         tintColor: '#7B61FF',
         category: 'entertainment',
-        screenshots: [],
+        // AltStore/SideStore show these on the app's page (iPhone screenshots, 1320×2868).
+        screenshots: ['1-intro', '2-home', '3-subtitles', '4-remote'].map((n) => ({
+          imageURL: `${RAW}/docs/screenshots/${n}.png`,
+          width: 1320,
+          height: 2868,
+        })),
         versions: [
           {
             version: info.CFBundleShortVersionString,
