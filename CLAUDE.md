@@ -255,6 +255,9 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch. He uses an **iPhone** (iO
   the TV gets the load (measured: from 0 ready in ~9 s cold; from 10 min in ~4 min, since RD converts sequentially
   from the start). Timeout 45 s, or 300 s when starting > 60 s in; the resume alert says it can take minutes via RD.
   Main header Cast icon removed: bottom "Cast to TV" connects/picks and casts; "Change TV" next to it when connected.
+- 0.9.6 (Guus doubted the RD route; "build what seems best"): when the file's default audio is unplayable (from
+  /tracks, or TrueHD/DTS in the name), the app runs findDolbyVersion(auto) once per stream and switches to the same
+  quality with Dolby sound (`autoSwitchedFrom` note with "Use the original anyway"). RD conversion stays the fallback.
 - Not yet verified on real hardware: casting with subtitles end-to-end, the Android intent-extras bridge, and whether Stremio passes subtitles.
 
 ## Roadmap

@@ -2,6 +2,8 @@
 // Besides English we ship languages whose speakers are least likely to be comfortable in English.
 
 const en = {
+  switchedToDolby: "The original file had sound your TV can't play (TrueHD/DTS), so the app picked the same quality with Dolby sound.",
+  useOriginal: "Use the original anyway",
   rdResumeSlow: "Through Real-Debrid the video is converted from the start, so continuing halfway can take a few minutes before it plays.",
   rdWarning: "This sound (TrueHD/DTS or another track) is converted by Real-Debrid, so it plays in 1080p. A version with Dolby sound (DD/DD+) plays in full quality.",
   findLighter: "Find a version that plays",
@@ -214,6 +216,8 @@ const en = {
 export type Strings = typeof en
 
 const nl: Strings = {
+  switchedToDolby: "Het originele bestand had geluid dat je tv niet kan afspelen (TrueHD/DTS), dus de app koos dezelfde kwaliteit met Dolby-geluid.",
+  useOriginal: "Toch het origineel gebruiken",
   rdResumeSlow: "Via Real-Debrid wordt de video vanaf het begin omgezet, dus halverwege verder kijken kan een paar minuten duren voordat hij speelt.",
   rdWarning: "Dit geluid (TrueHD/DTS of een ander spoor) wordt door Real-Debrid omgezet, dus het speelt in 1080p. Een versie met Dolby-geluid (DD/DD+) speelt in volle kwaliteit.",
   findLighter: "Zoek een versie die speelt",
@@ -424,6 +428,8 @@ const nl: Strings = {
 }
 
 const es: Strings = {
+  switchedToDolby: "El archivo original tenía un audio que tu TV no puede reproducir (TrueHD/DTS), así que la app eligió la misma calidad con sonido Dolby.",
+  useOriginal: "Usar el original igualmente",
   rdResumeSlow: "Con Real-Debrid el vídeo se convierte desde el principio, así que continuar a mitad puede tardar unos minutos en empezar.",
   rdWarning: "Este audio (TrueHD/DTS u otra pista) lo convierte Real-Debrid, así que se reproduce en 1080p. Una versión con sonido Dolby (DD/DD+) se ve en calidad completa.",
   findLighter: "Buscar una versión que funcione",
@@ -634,6 +640,8 @@ const es: Strings = {
 }
 
 const pt: Strings = {
+  switchedToDolby: "O arquivo original tinha um áudio que sua TV não toca (TrueHD/DTS), então o app escolheu a mesma qualidade com som Dolby.",
+  useOriginal: "Usar o original mesmo assim",
   rdResumeSlow: "Pelo Real-Debrid o vídeo é convertido desde o início, então continuar no meio pode levar alguns minutos para começar.",
   rdWarning: "Este áudio (TrueHD/DTS ou outra faixa) é convertido pelo Real-Debrid, então toca em 1080p. Uma versão com som Dolby (DD/DD+) toca em qualidade total.",
   findLighter: "Encontrar uma versão que funcione",
@@ -844,6 +852,8 @@ const pt: Strings = {
 }
 
 const fr: Strings = {
+  switchedToDolby: "Le fichier d’origine avait un son que votre TV ne lit pas (TrueHD/DTS) : l’app a choisi la même qualité avec son Dolby.",
+  useOriginal: "Garder l’original quand même",
   rdResumeSlow: "Avec Real-Debrid la vidéo est convertie depuis le début : reprendre au milieu peut prendre quelques minutes avant la lecture.",
   rdWarning: "Ce son (TrueHD/DTS ou une autre piste) est converti par Real-Debrid, donc la lecture est en 1080p. Une version avec son Dolby (DD/DD+) se lit en pleine qualité.",
   findLighter: "Trouver une version qui marche",
@@ -1054,6 +1064,8 @@ const fr: Strings = {
 }
 
 const it: Strings = {
+  switchedToDolby: "Il file originale aveva un audio che la TV non riproduce (TrueHD/DTS), quindi l’app ha scelto la stessa qualità con audio Dolby.",
+  useOriginal: "Usa comunque l’originale",
   rdResumeSlow: "Con Real-Debrid il video viene convertito dall’inizio, quindi riprendere a metà può richiedere qualche minuto prima che parta.",
   rdWarning: "Questo audio (TrueHD/DTS o un’altra traccia) viene convertito da Real-Debrid, quindi si vede in 1080p. Una versione con audio Dolby (DD/DD+) si vede in piena qualità.",
   findLighter: "Trova una versione che funziona",
@@ -1264,6 +1276,8 @@ const it: Strings = {
 }
 
 const tr: Strings = {
+  switchedToDolby: "Orijinal dosyanın sesi TV’nde çalmıyor (TrueHD/DTS), bu yüzden uygulama aynı kalitede Dolby sesli sürümü seçti.",
+  useOriginal: "Yine de orijinali kullan",
   rdResumeSlow: "Real-Debrid videoyu baştan dönüştürür; ortadan devam etmek oynamadan önce birkaç dakika sürebilir.",
   rdWarning: "Bu ses (TrueHD/DTS veya başka bir parça) Real-Debrid tarafından dönüştürülür, bu yüzden 1080p oynar. Dolby sesli (DD/DD+) bir sürüm tam kalitede oynar.",
   findLighter: "Oynayan bir sürüm bul",
@@ -1474,6 +1488,8 @@ const tr: Strings = {
 }
 
 const ru: Strings = {
+  switchedToDolby: "В исходном файле был звук, который ТВ не воспроизводит (TrueHD/DTS), поэтому приложение выбрало то же качество со звуком Dolby.",
+  useOriginal: "Всё равно оригинал",
   rdResumeSlow: "Через Real-Debrid видео конвертируется с начала, поэтому продолжение с середины может занять несколько минут.",
   rdWarning: "Этот звук (TrueHD/DTS или другая дорожка) конвертирует Real-Debrid, поэтому видео идёт в 1080p. Версия со звуком Dolby (DD/DD+) идёт в полном качестве.",
   findLighter: "Найти версию, которая играет",
@@ -1684,6 +1700,8 @@ const ru: Strings = {
 }
 
 const ja: Strings = {
+  switchedToDolby: "元のファイルはテレビで再生できない音声（TrueHD/DTS）だったため、同じ画質で Dolby 音声のものを選びました。",
+  useOriginal: "それでも元のファイルを使う",
   rdResumeSlow: "Real-Debrid では動画を最初から変換するため、途中から再開すると再生まで数分かかることがあります。",
   rdWarning: "この音声（TrueHD/DTS または別のトラック）は Real-Debrid で変換されるため 1080p で再生されます。Dolby 音声（DD/DD+）のバージョンならフル画質で再生できます。",
   findLighter: "再生できるバージョンを探す",
@@ -1894,6 +1912,8 @@ const ja: Strings = {
 }
 
 const zh: Strings = {
+  switchedToDolby: "原文件的音频电视无法播放（TrueHD/DTS），所以应用选择了同等画质、带 Dolby 音频的版本。",
+  useOriginal: "仍使用原文件",
   rdResumeSlow: "通过 Real-Debrid 时视频从头开始转换，从中途继续播放可能需要几分钟才会开始。",
   rdWarning: "此音轨（TrueHD/DTS 或其他音轨）由 Real-Debrid 转换，因此以 1080p 播放。带 Dolby 音频（DD/DD+）的版本可以原画质播放。",
   findLighter: "查找可播放的版本",
@@ -2104,6 +2124,8 @@ const zh: Strings = {
 }
 
 const id: Strings = {
+  switchedToDolby: "File asli punya suara yang tidak bisa diputar TV-mu (TrueHD/DTS), jadi aplikasi memilih kualitas yang sama dengan suara Dolby.",
+  useOriginal: "Tetap pakai yang asli",
   rdResumeSlow: "Lewat Real-Debrid video dikonversi dari awal, jadi melanjutkan dari tengah bisa butuh beberapa menit sebelum diputar.",
   rdWarning: "Suara ini (TrueHD/DTS atau trek lain) dikonversi Real-Debrid, jadi diputar dalam 1080p. Versi dengan suara Dolby (DD/DD+) diputar dalam kualitas penuh.",
   findLighter: "Cari versi yang bisa diputar",
