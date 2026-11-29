@@ -705,7 +705,7 @@ function Main() {
         : null
       : unsupportedAudio(stream.filename)
 
-  const heavy = stream ? heavyStream(stream.filename) : null
+  const heavy = stream ? heavyStream(stream.filename, details?.runtimeMinutes) : null
 
   /** The user picked a subtitle: for a series, remember language + source for the next episodes. */
   const rememberSubtitle = (key: string) => {

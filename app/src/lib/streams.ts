@@ -44,11 +44,16 @@ export function unsupportedAudio(text: string): string | null {
  * Streams that often don't play when cast: full Blu-ray copies (remux), Dolby Vision profile 7 (two-layer, only
  * Blu-ray players handle it) and very large files (bitrate too high for Wi-Fi). Returns a short reason, or null.
  */
-export function heavyStream(text: string): string | null {
+export function heavyStream(text: string, runtimeMinutes?: number): string | null {
   const t = text.replace(/[._]/g, ' ')
   const gb = Math.max(0, ...[...text.matchAll(/(\d+(?:[.,]\d+)?)\s*GB\b/gi)].map((m) => Number(m[1].replace(',', '.'))))
   if (/\b(bd|uhd)?\s?remux\b/i.test(t)) return 'Remux'
   if (/\bdv\s?p7\b|\bprofile\s?7\b|\bdovi\s?p7\b/i.test(t)) return 'Dolby Vision P7'
+  // With the runtime known, judge by bitrate: a 28 GB episode of an hour is as heavy as a 56 GB film of two hours.
+  if (gb > 0 && runtimeMinutes && runtimeMinutes > 0) {
+    const mbps = (gb * 8000) / (runtimeMinutes * 60)
+    if (mbps > 45) return `${Math.round(mbps)} Mbit/s`
+  }
   if (gb > 40) return `${Math.round(gb)} GB`
   return null
 }
