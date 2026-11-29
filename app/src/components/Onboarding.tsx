@@ -155,24 +155,68 @@ function PillButton({ label }: { label: string }) {
 }
 
 function StremioPicture({ ios }: { ios: boolean }) {
+  // Looks like Stremio's stream list after a long-press: a small menu over the stream, "Copy video download link" lit up.
   return (
     <Screen>
-      <Text style={[styles.label, { marginBottom: 2 }]}>Stremio</Text>
-      <Dim>
-        <Row title="4K · HDR" value="Torrentio" />
-      </Dim>
-      <View style={{ borderRadius: 14, backgroundColor: '#242733', padding: 6, gap: 4 }}>
+      <View style={{ borderRadius: 16, backgroundColor: '#242733', padding: 6, gap: 2, marginHorizontal: 24 }}>
         <Dim>
-          <Text style={[styles.text, { padding: 10 }]}>{t.tourPlay}</Text>
+          <View style={[styles.row, { gap: 12, padding: 10 }]}>
+            <PlayIcon />
+            <Text style={[styles.text, { fontSize: 16 }]}>{t.tourPlay}</Text>
+          </View>
         </Dim>
         <Highlight>
-          <Text style={[styles.text, { padding: 8, fontWeight: '700' }]}>{ios ? t.tourCopyMenu : t.tourOpenWith}</Text>
+          <View style={[styles.row, { gap: 12, padding: 8 }]}>
+            <CopyIcon />
+            <Text style={[styles.text, { fontSize: 16, fontWeight: '700', flex: 1 }]}>{ios ? t.tourCopyMenu : t.tourOpenWith}</Text>
+          </View>
         </Highlight>
       </View>
       <Dim>
-        <Row title="1080p · WEB-DL" value="Torrentio" />
+        <View style={[styles.row, { borderRadius: 16, backgroundColor: '#11131A', padding: 14, gap: 12 }]}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>1080p · Web-DL</Text>
+            <Text style={styles.muted}>HEVC · DV</Text>
+            <Text style={styles.muted}>Atmos · DD+ 5.1</Text>
+            <Text style={styles.muted}>2.3 GB · [RD]</Text>
+          </View>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <PlayIcon />
+          </View>
+        </View>
       </Dim>
     </Screen>
+  )
+}
+
+/** A small white play triangle, drawn with borders (no emoji or icon font). */
+function PlayIcon() {
+  return (
+    <View
+      style={{
+        width: 0,
+        height: 0,
+        marginLeft: 3,
+        borderTopWidth: 8,
+        borderBottomWidth: 8,
+        borderLeftWidth: 13,
+        borderTopColor: 'transparent',
+        borderBottomColor: 'transparent',
+        borderLeftColor: '#FFFFFF',
+      }}
+    />
+  )
+}
+
+/** Two overlapping sheets: the usual "copy" symbol. */
+function CopyIcon() {
+  return (
+    <View style={{ width: 18, height: 20 }}>
+      <View style={{ position: 'absolute', right: 0, top: 0, width: 12, height: 15, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
+      <View
+        style={{ position: 'absolute', left: 0, bottom: 0, width: 12, height: 15, borderRadius: 3, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#242733' }}
+      />
+    </View>
   )
 }
 
