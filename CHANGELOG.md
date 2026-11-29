@@ -3,7 +3,7 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.4] - 2026-11-29
 ### Fixed
 - When the TV only shows "Default Media Receiver" and nothing starts, the app loads the video again by itself.
 - After casting, the TV is put back at the right spot if it jumps far ahead (seen with Real-Debrid streams).
