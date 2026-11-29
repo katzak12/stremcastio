@@ -14,6 +14,28 @@ while you watch.
 - Subtitle sync (earlier/later) and size controls
 - Works with every Google Cast device: Chromecast, Google TV, TVs with Chromecast built-in
 
+## About this project
+
+StremCastio is a **fan project**. It is **not affiliated with, endorsed by or supported by Stremio**.
+"Stremio" is their trademark and is only used here to say what the app works with.
+
+It exists because Stremio on the phone has no Chromecast button, and casting through VLC wasn't good enough:
+the video reached the TV, the subtitles didn't. So StremCastio does one thing well: get the stream from Stremio to
+your TV *with* subtitles, and turn your phone into a decent remote.
+
+What it does:
+
+- **Subtitles that show up**, found automatically (OpenSubtitles and other Stremio subtitle add-ons), best match for
+  your exact file first, with sync earlier/later and your own style (size, colour, outline, background).
+- **A free Cloudflare relay** turns subtitles into the format the Chromecast needs. Everyone uses a shared one by
+  default; you can make your own with one button. It only handles subtitle files, never video.
+- **Pick the spoken language** of the file, and avoid audio the TV can't play (DTS/TrueHD), via Real-Debrid.
+- **Series:** the next episode starts by itself, with the same subtitle choice and language.
+- **Remote:** seek, ±10/30 s, speed, subtitles on/off, sleep timer, continue watching where you stopped.
+- **Artwork and info** from Cinemeta (poster, IMDb rating, runtime), also shown on the TV.
+- Works with Torrentio, AIOStreams, Comet, MediaFusion and other debrid add-ons.
+- No accounts, no tracking, no ads. Free and open source.
+
 ## Why the subtitles disappear
 
 The Chromecast only shows subtitles that are **WebVTT** and served with

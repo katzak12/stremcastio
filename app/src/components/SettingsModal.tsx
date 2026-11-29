@@ -347,6 +347,7 @@ export function SettingsModal({ visible, settings, onChange, onClose, diagnostic
               StremCastio {Constants.expoConfig?.version ?? '?'}
               {Platform.OS === 'ios' && Constants.expoConfig?.ios?.buildNumber ? ` (${Constants.expoConfig.ios.buildNumber})` : ''}
             </Text>
+            <Text style={[styles.muted, { fontSize: 12 }]}>{t.fanProject}</Text>
             {diagnostics ? (
               <Text style={[styles.muted, { fontSize: 11 }]} selectable>
                 {diagnostics}

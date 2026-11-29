@@ -21,7 +21,7 @@ export function buildSource({ info, ipaSize, tag, date, notes }) {
     name: 'StremCastio',
     subtitle: 'Cast Stremio streams to a Chromecast, with subtitles.',
     description:
-      'StremCastio sends Stremio streams to your Chromecast with working subtitles, artwork, next-episode autoplay and more.',
+      'StremCastio sends Stremio streams to your Chromecast with working subtitles. A fan project, not affiliated with Stremio.',
     iconURL: `${RAW}/app/assets/icon.png`,
     website: `https://github.com/${REPO}`,
     tintColor: '#7B61FF',
@@ -32,7 +32,7 @@ export function buildSource({ info, ipaSize, tag, date, notes }) {
         developerName: 'katzak12',
         subtitle: 'Cast Stremio to your Chromecast, with subtitles.',
         localizedDescription:
-          'Copy a stream link in Stremio, open StremCastio and cast it to your Chromecast. Subtitles are found and converted automatically; you also get artwork, IMDb rating, next-episode autoplay, continue watching, a sleep timer and volume control.',
+          'Copy a stream link in Stremio, open StremCastio and cast it to your Chromecast with working subtitles. Subtitles are found automatically and converted by a free Cloudflare relay; you also get a remote, spoken-language choice, next-episode autoplay, continue watching and a sleep timer. A fan project: not affiliated with or endorsed by Stremio.',
         iconURL: `${RAW}/app/assets/icon.png`,
         tintColor: '#7B61FF',
         category: 'entertainment',
