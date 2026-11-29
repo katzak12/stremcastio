@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 ### Changed
+- License: PolyForm Noncommercial 1.0.0 (free to use and change, not to sell), with permission for Stremio to adopt it. Earlier versions stay MIT.
 - Introduction: the Stremio example shows a 4K stream, so nobody thinks the app is limited to 1080p.
 
 ## [0.9.2] - 2026-11-29
