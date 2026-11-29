@@ -29,7 +29,7 @@ import { setAppLanguage, t } from './lib/i18n'
 import { useIncoming, type Incoming } from './lib/incoming'
 import { langName, normalizeLang } from './lib/languages'
 import { fetchDetails, formatClock, formatRuntime, type MediaDetails } from './lib/meta'
-import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, type RdStream } from './lib/realDebrid'
+import { freshToken, hlsForAudio, matchRdAudio, rdKeyFromStreamUrl, rdStream, resolveRdId, warmUpHls, type RdStream } from './lib/realDebrid'
 import { isRemote, relayVttUrl, uploadLocalSubtitle } from './lib/relay'
 import { onRelayBusy } from './lib/relayBusy'
 import { addonFromStreamUrl, findEpisodeStream, findPlayableAudioStream, listStreams, unsupportedAudio, type StreamCandidate } from './lib/streams'
@@ -432,9 +432,9 @@ function Main() {
   const lastWasRd = useRef(false)
 
   /** Best way to play the chosen audio: the original file when it can, else RD's HLS, else the relay trick. */
-  const playbackTarget = () => {
+  const playbackTarget = (startTime = 0) => {
     if (!stream) throw new Error('no stream')
-    return resolvePlayback(stream, audioTracksForStream, chosenAudio)
+    return resolvePlayback(stream, audioTracksForStream, chosenAudio, startTime)
   }
 
   /** Best way to play a stream with a chosen audio track (also used for the queued next episode). */
@@ -442,6 +442,7 @@ function Main() {
     stream: StreamInfo,
     tracks: FileAudioTrack[],
     chosenAudio: FileAudioTrack | undefined,
+    startTime = 0,
   ): Promise<{ url: string; contentType: string; rdLang?: string }> => {
     const original = { url: stream.url, contentType: stream.contentType }
     const rdAvailable = !!settings?.rdAuth || !!rdKeyFromStreamUrl(stream.url)
@@ -473,6 +474,7 @@ function Main() {
               match.key,
             )
         }
+        await warmUpHls(url, startTime, startTime > 60 ? 300000 : 45000)
         return { url, contentType: 'application/x-mpegURL', rdLang: chosenAudio ? normalizeLang(chosenAudio.language) : undefined }
       }
     } catch {
@@ -486,6 +488,8 @@ function Main() {
   const loadWatch = useRef<{ at: number; startTime: number; offset: number; retries: number } | null>(null)
   /** Where the TV should start after a load, to catch a jump far ahead (see the check further down). */
   const startWatch = useRef<{ at: number; startTime: number } | null>(null)
+  /** Will this stream go through Real-Debrid's conversion (set further down, read when casting starts)? */
+  const needsRdRef = useRef(false)
   const retryingLoad = useRef(false)
 
   const loadOnTv = useCallback(
@@ -494,7 +498,7 @@ function Main() {
       setBusy(true)
       setCastError(null)
       try {
-        const [vttUrl, target] = await Promise.all([resolveVtt(selected, offset), playbackTarget()])
+        const [vttUrl, target] = await Promise.all([resolveVtt(selected, offset), playbackTarget(startTime)])
         pendingRdLang.current = target.rdLang ?? null
         lastWasRd.current = target.contentType === 'application/x-mpegURL' && target.url !== stream.url
         const request = buildLoadRequest({
@@ -555,7 +559,9 @@ function Main() {
     }
     if (!saved) return loadOnTv(0)
     const pos = saved.pos
-    Alert.alert(t.continueTitle, details?.name ?? stream?.title, [
+    // Real-Debrid converts from the start, so starting halfway takes minutes there (measured: ~4 min for 10 min in).
+    const viaRd = needsRdRef.current
+    Alert.alert(t.continueTitle, viaRd ? t.rdResumeSlow : (details?.name ?? stream?.title), [
       { text: `${t.resumeFrom} ${formatClock(pos)}`, onPress: () => loadOnTv(pos) },
       { text: t.startOver, onPress: () => loadOnTv(0) },
       { text: t.cancel, style: 'cancel' },
@@ -707,13 +713,14 @@ function Main() {
 
   // The file's own sound can't play on the TV (TrueHD/DTS) or another track was picked, so Real-Debrid converts the
   // video (1080p). Say so, and offer a version with Dolby sound that plays the original file in full quality.
-  const needsRd =
+  const needsRd: boolean =
     !!stream &&
     !audioPending &&
     rdAvailable &&
     rdBroken.current !== stream.url &&
     ((!!chosenAudio && (!chosenAudio.isDefault || !chosenAudio.playable)) ||
       (audioTracksForStream.length === 0 && !!unsupportedAudio(stream.filename)))
+  needsRdRef.current = needsRd
 
   /** The user picked a subtitle: for a series, remember language + source for the next episodes. */
   const rememberSubtitle = (key: string) => {

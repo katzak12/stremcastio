@@ -118,6 +118,48 @@ export async function resolveRdId(streamUrl: string, token: string): Promise<str
 
 export type RdStream = { hls: string; audio: RdAudio[] }
 
+/** Segment of an HLS playlist that holds `startTime` (seconds), from the #EXTINF durations. */
+export function segmentAt(playlist: string, startTime: number): number {
+  let t = 0
+  let i = 0
+  for (const line of playlist.split('\n')) {
+    const m = /^#EXTINF:([\d.]+)/.exec(line.trim())
+    if (!m) continue
+    const d = Number(m[1])
+    if (startTime < t + d) return i
+    t += d
+    i++
+  }
+  return Math.max(0, i - 1)
+}
+
+/**
+ * Real-Debrid converts while you watch, and its first answer is slow (5 s for the first piece; > 60 s for a piece far
+ * ahead). The TV gives up before that and stays on "Default Media Receiver" (Guus, 2026-11-29). So ask for the
+ * playlist and the first two pieces from the phone first, where the TV will start; then the TV gets them at once.
+ */
+export async function warmUpHls(url: string, startTime = 0, timeoutMs = 45000): Promise<boolean> {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), timeoutMs)
+  try {
+    const playlist = await (await fetch(url, { signal: ctl.signal })).text()
+    const segments = playlist
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
+    const first = segmentAt(playlist, startTime)
+    for (const seg of segments.slice(first, first + 2)) {
+      const res = await fetch(new URL(seg, url).toString(), { signal: ctl.signal })
+      await res.arrayBuffer()
+    }
+    return true
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function rdStream(id: string, token: string): Promise<RdStream | null> {
   const [transcode, infos] = await Promise.all([
     rdFetch<{ apple?: Record<string, string> }>(token, `/streaming/transcode/${encodeURIComponent(id)}`),

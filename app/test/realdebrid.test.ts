@@ -40,3 +40,12 @@ test('hlsForAudio swaps the audio key in an RD HLS path', () => {
   assert.equal(hlsForAudio(url, ['por1'], 'por1'), url)
   assert.equal(hlsForAudio('https://x.real-debrid.com/t/ABC/full.m3u8', ['eng1'], 'eng1'), 'https://x.real-debrid.com/t/ABC/full.m3u8')
 })
+
+import { segmentAt } from '../src/lib/realDebrid'
+test('segmentAt finds the piece of an HLS playlist that holds a time', () => {
+  const pl = '#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:5, nodesc\n00000.ts\n#EXTINF:5, nodesc\n00001.ts\n#EXTINF:5, nodesc\n00002.ts\n#EXT-X-ENDLIST\n'
+  assert.equal(segmentAt(pl, 0), 0)
+  assert.equal(segmentAt(pl, 7), 1)
+  assert.equal(segmentAt(pl, 14.9), 2)
+  assert.equal(segmentAt(pl, 999), 2)
+})
