@@ -175,10 +175,10 @@ function StremioPicture({ ios }: { ios: boolean }) {
       <Dim>
         <View style={[styles.row, { borderRadius: 16, backgroundColor: '#11131A', padding: 14, gap: 12 }]}>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>1080p · Web-DL</Text>
-            <Text style={styles.muted}>HEVC · DV</Text>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>4K · Remux</Text>
+            <Text style={styles.muted}>HEVC · Dolby Vision</Text>
             <Text style={styles.muted}>Atmos · DD+ 5.1</Text>
-            <Text style={styles.muted}>2.3 GB · [RD]</Text>
+            <Text style={styles.muted}>58 GB · [RD]</Text>
           </View>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <PlayIcon />
