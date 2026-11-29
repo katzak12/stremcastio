@@ -3,6 +3,10 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Changed
+- Introduction: the Stremio example shows a 4K stream, so nobody thinks the app is limited to 1080p.
+
 ## [0.9.2] - 2026-11-29
 ### Added
 - "Report a problem" (Settings → More settings → Info, and on the error screen): opens a GitHub issue with the app version and diagnostics filled in; links and keys are left out.
