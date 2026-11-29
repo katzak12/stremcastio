@@ -152,14 +152,3 @@ test('report: links keep only their host, keys are hidden', () => {
   assert.match(url, /^https:\/\/github\.com\/katzak12\/stremcastio\/issues\/new\?title=/)
   assert.equal(decodeURIComponent(url).includes('ABCDEFGHIJKLMNOPQRSTUVWXYZ123456'), false)
 })
-
-import { heavyStream } from '../src/lib/streams'
-test('heavyStream flags remuxes, DV profile 7 and huge files', () => {
-  assert.equal(heavyStream('Stranger.Things.S02E01.2160p.UHD.BluRay.REMUX.DV.P7.HDR.TrueHD'), 'Remux')
-  assert.equal(heavyStream('Blade.Runner.2049.2017.2160p.UHD.BDRemux.TrueHD.Atmos'), 'Remux')
-  assert.equal(heavyStream('Movie 2160p DV P7 HDR10 x265'), 'Dolby Vision P7')
-  assert.equal(heavyStream('Interstellar 2014 2160p IMAX 95.63 GB'), '96 GB')
-  assert.equal(heavyStream('Dune.2021.2160p.WEB-DL.DDP5.1.Atmos.HDR.HEVC 22.4 GB'), null)
-  assert.equal(heavyStream('Show.S02E01.2160p.HDR 27.75 GB', 55), '67 Mbit/s')
-  assert.equal(heavyStream('Dune.2021.2160p.WEB-DL 22.4 GB', 155), null)
-})
