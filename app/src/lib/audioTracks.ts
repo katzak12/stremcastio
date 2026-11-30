@@ -1,6 +1,5 @@
-// Audio tracks inside the video file (like VLC shows them), read by the relay's /tracks.
-// The Chromecast can't switch tracks in a plain MKV, so each track comes with its own cast URL:
-// the relay changes a few header bytes so only that audio track is left (see worker/src/mkv.ts).
+// Audio tracks inside the video file (like VLC shows them), read by the relay's /tracks from the file's header.
+// The Chromecast plays a plain MKV with its default track only; another track goes through Real-Debrid (realDebrid.ts).
 
 import { englishName, langName, normalizeLang } from './languages'
 import { t as strings } from './i18n'
@@ -17,7 +16,7 @@ export type FileAudioTrack = {
   isDefault: boolean
   /** False for TrueHD/DTS: the Chromecast stays silent. */
   playable: boolean
-  /** What to cast for this track: the original URL, or the relay's /media URL. */
+  /** The original URL for the TV's default track; empty for the others (they need Real-Debrid). */
   url: string
 }
 

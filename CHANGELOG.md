@@ -4,12 +4,15 @@ What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- "Next episode in 20 s" card at the end of an episode, like Netflix: "Play now" skips the credits, "Cancel" stops after this episode. Also in the remote.
 ### Changed
 - One note about sound the TV can't play, instead of up to three.
 - Automatic reloads no longer overlap: right after casting only the start-up check reloads, and nothing reloads while the app is still preparing a video.
 - New installs also get the phone's language as a subtitle language (next to English).
 - The main screen code is split into smaller parts (no visible change).
 ### Removed
+- The relay's video pass-through (picking another audio track through your own relay). The app now switches to a version with Dolby sound or uses Real-Debrid; no video ever passes through any relay.
 - Unused build setups (GitHub iOS build that never ran, a duplicate Codemagic workflow that used build minutes on every change).
 - The old "Cast to TV" entry inside Stremio (add-on on the relay, stream list in the app); it was already gone from the app's screens.
 - About 400 lines of unused texts.

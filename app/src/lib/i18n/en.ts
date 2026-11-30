@@ -1,6 +1,7 @@
 // English: the reference. Every other language must have the same keys (TypeScript checks it).
 
 export const en = {
+  nextIn: "Next episode in {s} s",
   switchedToDolby: "The original file had sound your TV can't play (TrueHD/DTS), so the app picked the same quality with Dolby sound.",
   useOriginal: "Use the original anyway",
   rdResumeSlow: "Through Real-Debrid the video is converted from the start, so continuing halfway can take a few minutes before it plays.",

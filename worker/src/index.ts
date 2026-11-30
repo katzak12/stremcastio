@@ -7,41 +7,16 @@
 //   GET  /vtt?src=<url>[&offset=<ms>]   fetch + convert a subtitle URL
 //   POST /upload[?offset=<ms>]          upload subtitle text (local files)
 //   GET  /s/<id>.vtt                    serve an uploaded subtitle
-//   GET  /tracks?u=<video url>           audio/subtitle tracks inside an MKV, with a cast URL per audio track
-//   GET  /media?u=<video url>&p=<patches> the video, with a few header bytes changed so the Chromecast
-//                                        plays the chosen audio track (see mkv.ts); the rest streams through
+//   GET  /tracks?u=<video url>           audio/subtitle tracks inside an MKV (reads only the file's header)
 //
-// Free tier is plenty: one request per film for the subtitle file. /media only touches the first bytes;
-// everything after them is piped straight from the source without the Worker reading it.
+// No video ever passes through the relay. Free tier is plenty: a few requests per film.
 
 import { decodeBytes, isGzip, toVtt } from './convert.ts'
-import {
-  decodePatches,
-  defaultAudio,
-  encodePatches,
-  isPlayableAudioCodec,
-  parseHead,
-  parseTracksElement,
-  patchesFor,
-  TRACK_TYPE_AUDIO,
-  TRACK_TYPE_SUBTITLE,
-  type MkvTrack,
-  type Patch,
-} from './mkv.ts'
+import { defaultAudio, isPlayableAudioCodec, parseHead, parseTracksElement, TRACK_TYPE_AUDIO, TRACK_TYPE_SUBTITLE, type MkvTrack } from './mkv.ts'
 
 export interface Env {
   /** Optional KV namespace for /upload. Without it, /upload returns 501. */
   SUBS?: KVNamespace
-  /**
-   * "off" (the default in wrangler.toml): /media is disabled, so no video ever passes through this account;
-   * only subtitles do. Choosing another audio track then goes through the user's Real-Debrid instead.
-   * Set to "on" on a personal relay to keep the header-patch fallback for users without Real-Debrid.
-   */
-  MEDIA_PROXY?: string
-}
-
-function mediaEnabled(env: Env): boolean {
-  return (env.MEDIA_PROXY ?? 'on').toLowerCase() !== 'off'
 }
 
 const MAX_BYTES = 8 * 1024 * 1024
@@ -198,7 +173,7 @@ export async function readTracks(src: string): Promise<MkvTrack[] | null> {
   return null
 }
 
-async function handleTracks(url: URL, media: boolean): Promise<Response> {
+async function handleTracks(url: URL): Promise<Response> {
   const src = httpUrl(url.searchParams.get('u'))
   if (!src) return json({ error: 'Missing or invalid ?u=' }, 400)
   const tracks = await readTracks(src.toString())
@@ -207,8 +182,6 @@ async function handleTracks(url: URL, media: boolean): Promise<Response> {
   const audio = tracks
     .filter((t) => t.type === TRACK_TYPE_AUDIO)
     .map((t) => {
-      const patches = patchesFor(tracks, t.number)
-      const params = new URLSearchParams({ u: src.toString(), p: encodePatches(patches) })
       return {
         number: t.number,
         language: t.language,
@@ -217,8 +190,8 @@ async function handleTracks(url: URL, media: boolean): Promise<Response> {
         channels: t.channels,
         isDefault: t === tvDefault,
         playable: isPlayableAudioCodec(t.codec),
-        // Without /media, tracks that need a patched header get no URL: the app uses Real-Debrid for those.
-        url: patches.length ? (media ? `${url.origin}/media?${params}` : '') : src.toString(),
+        // Only the TV's default track plays from the file as it is; for the others the app uses Real-Debrid.
+        url: t === tvDefault ? src.toString() : '',
       }
     })
   const subtitles = tracks
@@ -227,114 +200,7 @@ async function handleTracks(url: URL, media: boolean): Promise<Response> {
   return json({ container: 'mkv', audio, subtitles })
 }
 
-const PASS_HEADERS = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag']
-
-function mediaHeaders(from: Headers): Headers {
-  const h = new Headers(CORS)
-  for (const k of PASS_HEADERS) {
-    const v = from.get(k)
-    if (v) h.set(k, v)
-  }
-  if (!h.get('content-type') || h.get('content-type') === 'application/octet-stream') h.set('content-type', 'video/x-matroska')
-  h.set('accept-ranges', 'bytes')
-  return h
-}
-
-function isPage(res: Response): boolean {
-  return /text\/html|application\/json/i.test(res.headers.get('content-type') ?? '')
-}
-
-function parseRange(header: string | null): { start: number; end: number | null } | null {
-  if (!header) return null
-  const m = /^bytes=(\d+)-(\d*)$/.exec(header.trim())
-  if (!m) return null
-  return { start: Number(m[1]), end: m[2] ? Number(m[2]) : null }
-}
-
-function totalFrom(res: Response): number | null {
-  const m = /\/(\d+)\s*$/.exec(res.headers.get('content-range') ?? '')
-  return m ? Number(m[1]) : null
-}
-
-async function handleMedia(req: Request, url: URL, ctx?: ExecutionContext): Promise<Response> {
-  const src = httpUrl(url.searchParams.get('u'))
-  const patches = decodePatches(url.searchParams.get('p'))
-  if (!src || !patches) return json({ error: 'Missing or invalid ?u= or ?p=' }, 400)
-
-  const range = parseRange(req.headers.get('range'))
-  const start = range?.start ?? 0
-  const end = range?.end ?? null
-  const inRange = patches.filter((p) => p.offset >= start && (end === null || p.offset <= end))
-
-  // Nothing to change in the requested bytes (or a HEAD request): stream straight from the source.
-  if (req.method === 'HEAD' || inRange.length === 0) {
-    const headers: Record<string, string> = { ...UA }
-    const rangeHeader = req.headers.get('range')
-    if (rangeHeader) headers.Range = rangeHeader
-    const up = await fetch(src.toString(), { method: req.method, headers, redirect: 'follow' })
-    if (isPage(up)) return json({ error: 'Source is not a video' }, 502)
-    return new Response(up.body, { status: up.status, headers: mediaHeaders(up.headers) })
-  }
-
-  // The requested bytes include the header bytes we change: read up to the last one, patch, then pipe the rest.
-  const headEnd = inRange[inRange.length - 1].offset
-  // Ask the source for both parts at once: a slow first byte from the source shouldn't count twice.
-  const needRest = end === null || headEnd < end
-  const [headRes, rest] = await Promise.all([
-    fetch(src.toString(), { headers: { ...UA, Range: `bytes=${start}-${headEnd}` }, redirect: 'follow' }),
-    needRest
-      ? fetch(src.toString(), { headers: { ...UA, Range: `bytes=${headEnd + 1}-${end ?? ''}` }, redirect: 'follow' })
-      : Promise.resolve(null),
-  ])
-  if (headRes.status !== 206 || isPage(headRes)) {
-    await headRes.body?.cancel()
-    await rest?.body?.cancel()
-    return json({ error: `Video source returned ${headRes.status} for a byte range` }, 502)
-  }
-  const total = totalFrom(headRes)
-  const head = new Uint8Array(await headRes.arrayBuffer())
-  applyPatches(head, start, inRange)
-
-  const lastByte = end ?? (total !== null ? total - 1 : null)
-  if (lastByte === null) {
-    await rest?.body?.cancel()
-    return json({ error: 'Video source did not report its size' }, 502)
-  }
-  const length = lastByte - start + 1
-  const headers = mediaHeaders(headRes.headers)
-  headers.set('content-length', String(length))
-  if (range) headers.set('content-range', `bytes ${start}-${lastByte}/${total ?? '*'}`)
-  else headers.delete('content-range')
-  const status = range ? 206 : 200
-
-  if (!rest || headEnd >= lastByte) {
-    await rest?.body?.cancel()
-    return new Response(head.subarray(0, length), { status, headers })
-  }
-  if (rest.status !== 206 || !rest.body) {
-    await rest.body?.cancel()
-    return json({ error: `Video source returned ${rest.status} for a byte range` }, 502)
-  }
-  // FixedLengthStream (Workers) keeps Content-Length; piping between native streams costs no Worker CPU.
-  const FLS = (globalThis as { FixedLengthStream?: new (n: number) => TransformStream<Uint8Array, Uint8Array> }).FixedLengthStream
-  const { readable, writable } = FLS ? new FLS(length) : new TransformStream<Uint8Array, Uint8Array>()
-  const pump = (async () => {
-    const writer = writable.getWriter()
-    await writer.write(head)
-    writer.releaseLock()
-    await rest.body!.pipeTo(writable)
-  })().catch(() => {})
-  ctx?.waitUntil(pump)
-  return new Response(readable, { status, headers })
-}
-
-export function applyPatches(bytes: Uint8Array, base: number, patches: Patch[]): void {
-  for (const p of patches) {
-    const i = p.offset - base
-    if (i >= 0 && i < bytes.length) bytes[i] = p.value
-  }
-}
-
+/** Bump whenever the conversion changes, so cached subtitles are made again. */
 const CONVERT_VERSION = 2
 
 /** The same subtitle asked again (another viewer, a reload for sync) comes from Cloudflare's cache. */
@@ -359,13 +225,9 @@ export default {
       if (url.pathname === '/vtt' && (req.method === 'GET' || req.method === 'HEAD')) return await cachedVtt(req, url, ctx)
       if (url.pathname === '/upload' && req.method === 'POST') return await handleUpload(req, url, env)
       if (url.pathname.startsWith('/s/') && req.method === 'GET') return await handleStored(url.pathname, env)
-      if (url.pathname === '/tracks' && req.method === 'GET') return await handleTracks(url, mediaEnabled(env))
-      if (url.pathname === '/media' && (req.method === 'GET' || req.method === 'HEAD')) {
-        if (!mediaEnabled(env)) return json({ error: 'Video proxying is turned off on this relay' }, 403)
-        return await handleMedia(req, url, ctx)
-      }
+      if (url.pathname === '/tracks' && req.method === 'GET') return await handleTracks(url)
       if (url.pathname === '/' || url.pathname === '/health') {
-        return json({ name: 'stremcastio-relay', ok: true, uploads: Boolean(env.SUBS), audioTracks: true, media: mediaEnabled(env) })
+        return json({ name: 'stremcastio-relay', ok: true, uploads: Boolean(env.SUBS), audioTracks: true })
       }
       return json({ error: 'Not found' }, 404)
     } catch (err) {

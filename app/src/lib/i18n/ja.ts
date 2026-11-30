@@ -1,6 +1,7 @@
 import type { Strings } from './en'
 
 export const ja: Strings = {
+  nextIn: "次のエピソードまで {s} 秒",
   switchedToDolby: "元のファイルはテレビで再生できない音声（TrueHD/DTS）だったため、同じ画質で Dolby 音声のものを選びました。",
   useOriginal: "それでも元のファイルを使う",
   rdResumeSlow: "Real-Debrid では動画を最初から変換するため、途中から再開すると再生まで数分かかることがあります。",

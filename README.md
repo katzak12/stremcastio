@@ -90,7 +90,7 @@ You can also open `stremcastio://cast?url=<stream>&sub=<subtitle>` from Shortcut
 
 Subtitles need a small converter, the relay: Chromecast only shows WebVTT served with CORS. The app uses a shared
 relay by default, so there is nothing to set up. It only converts subtitles (and reads a file's track list):
-video never passes through it (`MEDIA_PROXY = "off"` in `worker/wrangler.toml`). Converted subtitles are cached.
+video never passes through it. Converted subtitles are cached.
 It runs on Cloudflare's free plan, which never bills: if it ever hits the daily limit (100,000 requests; a viewer
 needs a few per film), it simply stops for the rest of that day.
 
@@ -103,9 +103,7 @@ Only when there is none, or another spoken language is picked, the viewer's own 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/katzak12/stremcastio/tree/main/worker)
 
 Log in (a free Cloudflare and GitHub account), tap **Deploy**, then copy the address ending in `.workers.dev` and go
-back to the app: it checks the address and fills it in (same button under **Settings → Subtitle relay**). On your own relay
-you can set `MEDIA_PROXY = "on"` to also switch audio tracks for viewers without Real-Debrid (the film then passes
-through your relay).
+back to the app: it checks the address and fills it in (same button under **Settings → Subtitle relay**).
 
 ## Build it yourself
 

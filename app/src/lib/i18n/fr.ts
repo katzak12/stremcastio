@@ -1,6 +1,7 @@
 import type { Strings } from './en'
 
 export const fr: Strings = {
+  nextIn: "Épisode suivant dans {s} s",
   switchedToDolby: "Le fichier d’origine avait un son que votre TV ne lit pas (TrueHD/DTS) : l’app a choisi la même qualité avec son Dolby.",
   useOriginal: "Garder l’original quand même",
   rdResumeSlow: "Avec Real-Debrid la vidéo est convertie depuis le début : reprendre au milieu peut prendre quelques minutes avant la lecture.",
