@@ -7,7 +7,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { SleepMode } from '../lib/cast'
 import { t } from '../lib/i18n'
-import { CastIcon, NextCountdown, ProgressBar, RoundButton, Section } from './player'
+import { NextCountdown, ProgressBar, RoundButton, Section } from './player'
 import { Button, Chips, colors, styles } from './ui'
 
 export type Choice<T extends string | number> = {
@@ -22,7 +22,6 @@ export type RemoteProps = {
   visible: boolean
   onClose: () => void
   deviceName: string
-  onCastIcon: () => void
   poster?: string
   title: string
   /** "S02E01 · Chapter One", only for episodes. */
@@ -61,7 +60,8 @@ export function Remote(p: RemoteProps) {
           <Text style={[styles.muted, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>
             {t.casting} {p.deviceName}
           </Text>
-          <CastIcon onPress={p.onCastIcon} />
+          {/* Same width as the close button, so the TV name stays centred. "Stop casting" is at the bottom. */}
+          <View style={{ width: 24 }} />
         </View>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: 60 }}>
           <View style={{ alignItems: 'center', gap: 8 }}>

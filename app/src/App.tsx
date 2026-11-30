@@ -239,7 +239,7 @@ function Main() {
     markClipHandled()
     const url = extractUrl(text)
     if (url) acceptStream(url)
-    else Alert.alert(t.error, t.noVideo)
+    else Alert.alert(t.error, Platform.OS === 'android' ? t.howToAndroid : t.howToIos)
   }
 
   // ---------- subtitle search ----------
@@ -902,6 +902,8 @@ function Main() {
   // An episode ended and the TV didn't move on by itself: count down 10 s, then play the next one.
   const [endCountdown, setEndCountdown] = useState<number | null>(null)
   const lastPlayedOurs = useRef<string | null>(null)
+  /** The stream whose "next episode in …" card was shown (see further down). */
+  const countdownShownFor = useRef<string | null>(null)
   useEffect(() => {
     if (isPlayingOurs && stream) lastPlayedOurs.current = stream.url
   }, [isPlayingOurs, stream])
@@ -910,6 +912,11 @@ function Main() {
     if (!stream || lastPlayedOurs.current !== stream.url) return
     lastPlayedOurs.current = null
     if (!details?.nextEpisode || !settings?.autoNext || sleep !== 'off') return
+    // The "next episode in …" card already counted down: go on at once instead of a second countdown.
+    if (countdownShownFor.current === stream.url) {
+      if (!tvActiveRef.current) playNextEpisode()
+      return
+    }
     setEndCountdown(10)
   }, [tvPlayerState, tvIdleReason, stream, details, settings?.autoNext, sleep])
   const tvActiveRef = useRef(false)
@@ -1022,6 +1029,7 @@ function Main() {
     if (nextUp.status === 'ready' && client) client.queueNext().catch(() => playNextEpisode())
     else playNextEpisode()
   }
+  if (nextSoon && stream) countdownShownFor.current = stream.url
   const nextCountdown =
     nextSoon && details?.nextEpisode
       ? {
@@ -1110,17 +1118,7 @@ function Main() {
     await GoogleCast.getSessionManager().endCurrentSession(false).catch(() => {})
     setTimeout(() => openPicker(), 600)
   }
-  const onCastIconPress = () => {
-    if (!connected) {
-      GoogleCast.showCastDialog().catch(() => {})
-      return
-    }
-    Alert.alert(device?.friendlyName ?? 'TV', undefined, [
-      ...(playingNow ? [{ text: t.openRemote, onPress: openRemote }] : []),
-      { text: t.stopCasting, style: 'destructive' as const, onPress: stopCasting },
-      { text: t.cancel, style: 'cancel' as const },
-    ])
-  }
+
   const playbackRate = mediaStatus?.playbackRate ?? 1
 
   const subtitleName = (o: SubtitleOption) => {
@@ -1217,7 +1215,7 @@ function Main() {
               </View>
             </View>
           ) : (
-            <Text style={styles.muted}>{t.noVideo}</Text>
+            <Text style={styles.muted}>{Platform.OS === 'android' ? t.howToAndroid : t.howToIos}</Text>
           )}
           <View style={styles.row}>
             {Platform.OS === 'ios' && Clipboard.isPasteButtonAvailable ? (
@@ -1253,7 +1251,8 @@ function Main() {
               </Pressable>
             )}
           </View>
-          {!stream && (
+          {!stream && Platform.OS === 'android' && (
+          // iPhone: the native Paste button is the way in; typing a stream URL by hand is only useful on Android.
           <TextInput
             style={styles.input}
             placeholder={t.orTypeLink}
@@ -1348,7 +1347,6 @@ function Main() {
           visible={remoteOpen && connected && playingNow}
           onClose={() => setRemoteOpen(false)}
           deviceName={device?.friendlyName ?? 'TV'}
-          onCastIcon={onCastIconPress}
           poster={nowPoster}
           title={nowTitle ?? ''}
           subtitle={
@@ -1442,11 +1440,6 @@ function Main() {
           </Card>
         )}
 
-        {!stream && (
-          <Card title={t.howTo}>
-            <Text style={styles.muted}>{Platform.OS === 'android' ? t.howToAndroid : t.howToIos}</Text>
-          </Card>
-        )}
       </ScrollView>
 
       {showBar && (!stream || isPlayingOurs || !playingNow) && (
