@@ -1,6 +1,7 @@
 import type { Strings } from './en'
 
 export const id: Strings = {
+  nextIn: "Episode berikutnya dalam {s} dtk",
   switchedToDolby: "File asli punya suara yang tidak bisa diputar TV-mu (TrueHD/DTS), jadi aplikasi memilih kualitas yang sama dengan suara Dolby.",
   useOriginal: "Tetap pakai yang asli",
   rdResumeSlow: "Lewat Real-Debrid video dikonversi dari awal, jadi melanjutkan dari tengah bisa butuh beberapa menit sebelum diputar.",

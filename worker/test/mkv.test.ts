@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decodePatches, encodePatches, parseHead, parseTracksElement, patchesFor, TRACK_TYPE_IGNORED } from '../src/mkv.ts'
+import { parseHead, parseTracksElement } from '../src/mkv.ts'
 import worker from '../src/index.ts'
 
 // ---------- a tiny EBML writer, enough to build test files ----------
@@ -90,42 +90,6 @@ test('parseHead follows the SeekHead when Tracks lies beyond the first bytes', (
   for (const t of tracks!) assert.equal(file[t.typeOffset], t.type)
 })
 
-test('patchesFor hides the other audio tracks and nothing else', () => {
-  const file = buildMkv()
-  const r = parseHead(file)
-  if (r.kind !== 'tracks') throw new Error('no tracks')
-  assert.deepEqual(patchesFor(r.tracks, 2), [], 'first + default track needs no change')
-  const p = patchesFor(r.tracks, 4)
-  const patched = file.slice()
-  for (const x of p) patched[x.offset] = x.value
-  const after = parseHead(patched)
-  if (after.kind !== 'tracks') throw new Error('no tracks after patch')
-  assert.deepEqual(
-    after.tracks.map((t) => [t.number, t.type]),
-    [
-      [1, 1],
-      [2, TRACK_TYPE_IGNORED],
-      [3, TRACK_TYPE_IGNORED],
-      [4, 2],
-      [5, 0x11],
-    ],
-  )
-  assert.equal(after.tracks.find((t) => t.number === 4)?.isDefault, true)
-  assert.equal(patched.length, file.length)
-})
-
-test('patch list round-trips and rejects junk', () => {
-  const p = [
-    { offset: 300, value: 32 },
-    { offset: 120, value: 1 },
-  ]
-  assert.deepEqual(decodePatches(encodePatches(p)), [p[1], p[0]])
-  assert.equal(decodePatches('12.999'), null)
-  assert.equal(decodePatches('999999999.1'), null)
-  assert.equal(decodePatches('abc'), null)
-  assert.equal(decodePatches(null), null)
-})
-
 // ---------- the Worker routes against a fake video host ----------
 
 function serveFile(file: Uint8Array) {
@@ -147,7 +111,7 @@ function serveFile(file: Uint8Array) {
   return { calls, restore: () => (globalThis.fetch = real) }
 }
 
-test('/tracks lists audio tracks with a cast URL each', async () => {
+test('/tracks lists audio tracks; only the default one plays from the file as it is', async () => {
   const fake = serveFile(buildMkv())
   try {
     const res = await worker.fetch(new Request('https://relay.test/tracks?u=' + encodeURIComponent('https://cdn.test/movie.mkv')), {})
@@ -159,69 +123,9 @@ test('/tracks lists audio tracks with a cast URL each', async () => {
       [4, true, false],
     ])
     assert.equal(data.audio[0].url, 'https://cdn.test/movie.mkv')
-    assert.match(data.audio[2].url, /^https:\/\/relay\.test\/media\?u=.+&p=\d+\.32/)
+    assert.equal(data.audio[1].url, '')
+    assert.equal(data.audio[2].url, '')
     assert.equal(data.subtitles.length, 1)
-  } finally {
-    fake.restore()
-  }
-})
-
-test('/media returns the file with only the header bytes changed, for any byte range', async () => {
-  const file = buildMkv()
-  const fake = serveFile(file)
-  try {
-    const list = (await (await worker.fetch(new Request('https://relay.test/tracks?u=https://cdn.test/m.mkv'), {})).json()) as {
-      audio: { number: number; url: string }[]
-    }
-    const mediaUrl = list.audio.find((a) => a.number === 4)!.url
-    const full = new Uint8Array(await (await worker.fetch(new Request(mediaUrl), {})).arrayBuffer())
-    assert.equal(full.length, file.length)
-    const r = parseHead(full)
-    if (r.kind !== 'tracks') throw new Error('no tracks')
-    assert.deepEqual(r.tracks.filter((t) => t.type === 2).map((t) => t.number), [4])
-    let diffs = 0
-    for (let i = 0; i < file.length; i++) if (file[i] !== full[i]) diffs++
-    assert.equal(diffs, 3) // two audio tracks hidden + the default flag of the chosen one
-
-    // Range starting at 0 (what the Chromecast asks first)
-    const open = await worker.fetch(new Request(mediaUrl, { headers: { Range: 'bytes=0-' } }), {})
-    assert.equal(open.status, 206)
-    assert.equal(open.headers.get('content-range'), `bytes 0-${file.length - 1}/${file.length}`)
-    assert.deepEqual(new Uint8Array(await open.arrayBuffer()), full)
-
-    // A seek past the header streams straight from the source
-    const seek = await worker.fetch(new Request(mediaUrl, { headers: { Range: 'bytes=4000-4999' } }), {})
-    assert.equal(seek.status, 206)
-    assert.deepEqual(new Uint8Array(await seek.arrayBuffer()), file.slice(4000, 5000))
-
-    // A small range ending inside the header
-    const small = await worker.fetch(new Request(mediaUrl, { headers: { Range: 'bytes=10-99' } }), {})
-    assert.deepEqual(new Uint8Array(await small.arrayBuffer()), full.slice(10, 100))
-  } finally {
-    fake.restore()
-  }
-})
-
-test('/media refuses requests without a valid patch list', async () => {
-  const res = await worker.fetch(new Request('https://relay.test/media?u=https://cdn.test/m.mkv'), {})
-  assert.equal(res.status, 400)
-})
-
-test('with MEDIA_PROXY off, /media is refused and /tracks only links the default track', async () => {
-  const fake = serveFile(buildMkv())
-  try {
-    const env = { MEDIA_PROXY: 'off' }
-    const res = await worker.fetch(new Request('https://relay.test/tracks?u=https://cdn.test/m.mkv'), env)
-    const data = (await res.json()) as { audio: { number: number; url: string }[] }
-    assert.deepEqual(data.audio.map((a) => [a.number, a.url]), [
-      [2, 'https://cdn.test/m.mkv'],
-      [3, ''],
-      [4, ''],
-    ])
-    const media = await worker.fetch(new Request('https://relay.test/media?u=https://cdn.test/m.mkv&p=1.32'), env)
-    assert.equal(media.status, 403)
-    const health = (await (await worker.fetch(new Request('https://relay.test/health'), env)).json()) as { media: boolean }
-    assert.equal(health.media, false)
   } finally {
     fake.restore()
   }

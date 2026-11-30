@@ -11,7 +11,21 @@ import { Badge, Button, colors, styles } from './ui'
 
 export const ICON_SIZE = 32
 
-export function NextCountdown({ label, seconds, onPlay, onCancel }: { label: string; seconds: number; onPlay: () => void; onCancel: () => void }) {
+export function NextCountdown({
+  label,
+  seconds,
+  total = 20,
+  onPlay,
+  onCancel,
+}: {
+  label: string
+  seconds: number
+  /** Length of the countdown, for the bar that runs out. */
+  total?: number
+  onPlay: () => void
+  onCancel: () => void
+}) {
+  const left = Math.max(0, Math.min(1, seconds / total))
   return (
     <View
       style={{
@@ -27,19 +41,20 @@ export function NextCountdown({ label, seconds, onPlay, onCancel }: { label: str
         gap: 10,
       }}
     >
-      <Text style={[styles.muted, { fontSize: 12 }]}>{t.nextEpisode}</Text>
+      <Text style={[styles.muted, { fontSize: 12 }]}>{t.nextIn.replace('{s}', String(Math.max(0, seconds)))}</Text>
       <Text style={{ color: colors.text, fontWeight: '700' }} numberOfLines={1}>
         {label}
       </Text>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: '#2C303C', overflow: 'hidden' }}>
+        <View style={{ height: 4, width: `${left * 100}%`, backgroundColor: colors.accent }} />
+      </View>
       <View style={styles.row}>
-        <Button label={`${t.playNow} (${seconds})`} kind="primary" style={{ flex: 1 }} onPress={onPlay} />
+        <Button label={t.playNow} kind="primary" style={{ flex: 1 }} onPress={onPlay} />
         <Button label={t.cancel} onPress={onCancel} />
       </View>
     </View>
   )
 }
-
-
 
 export function SubtitleRow(props: { active: boolean; onPress: () => void; lang: string; title: string; subtitle?: string }) {
   return (

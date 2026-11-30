@@ -7,7 +7,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } fr
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { SleepMode } from '../lib/cast'
 import { t } from '../lib/i18n'
-import { CastIcon, ProgressBar, RoundButton, Section } from './player'
+import { CastIcon, NextCountdown, ProgressBar, RoundButton, Section } from './player'
 import { Button, Chips, colors, styles } from './ui'
 
 export type Choice<T extends string | number> = {
@@ -40,6 +40,8 @@ export type RemoteProps = {
   upNext: { label: string; status: 'idle' | 'preparing' | 'notfound' | 'noaddon' | 'ready'; onPlay: () => void } | null
   sleep: Choice<SleepMode>
   onStop: () => void
+  /** The last seconds of an episode: "next episode" card with a countdown. */
+  nextCountdown?: { label: string; seconds: number; onPlay: () => void; onCancel: () => void } | null
 }
 
 const RATES = [0.75, 1, 1.25, 1.5]
@@ -135,6 +137,7 @@ export function Remote(p: RemoteProps) {
 
           <Button label={t.stopCasting} onPress={p.onStop} />
         </ScrollView>
+        {p.nextCountdown && <NextCountdown {...p.nextCountdown} />}
       </SafeAreaView>
     </Modal>
   )

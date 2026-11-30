@@ -1,6 +1,7 @@
 import type { Strings } from './en'
 
 export const tr: Strings = {
+  nextIn: "Sonraki bölüm {s} sn içinde",
   switchedToDolby: "Orijinal dosyanın sesi TV’nde çalmıyor (TrueHD/DTS), bu yüzden uygulama aynı kalitede Dolby sesli sürümü seçti.",
   useOriginal: "Yine de orijinali kullan",
   rdResumeSlow: "Real-Debrid videoyu baştan dönüştürür; ortadan devam etmek oynamadan önce birkaç dakika sürebilir.",

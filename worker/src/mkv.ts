@@ -18,16 +18,10 @@ export type MkvTrack = {
   isDefault: boolean
   /** Absolute byte offset of the last byte of the TrackType value. */
   typeOffset: number
-  /** Absolute byte offset of the FlagDefault value byte, if the element is present. */
-  defaultOffset?: number
 }
-
-export type Patch = { offset: number; value: number }
 
 export const TRACK_TYPE_AUDIO = 2
 export const TRACK_TYPE_SUBTITLE = 0x11
-/** A track type players ignore. */
-export const TRACK_TYPE_IGNORED = 0x20
 
 const ID_EBML = 0x1a45dfa3
 const ID_SEGMENT = 0x18538067
@@ -177,7 +171,6 @@ function parseTracks(buf: Uint8Array, start: number, end: number, base: number):
             break
           case ID_FLAGDEFAULT:
             t.isDefault = readUint(buf, c.dataStart, c.end) !== 0
-            if (c.size === 1) t.defaultOffset = base + c.dataStart
             break
           case ID_CODECID:
             t.codec = readString(buf, c.dataStart, c.end)
@@ -214,7 +207,6 @@ function parseTracks(buf: Uint8Array, start: number, end: number, base: number):
           channels: t.channels,
           isDefault: t.isDefault ?? true,
           typeOffset: t.typeOffset,
-          defaultOffset: t.defaultOffset,
         })
       }
     }
@@ -232,50 +224,6 @@ export function defaultAudio(tracks: MkvTrack[]): MkvTrack | undefined {
 /** Codecs a Chromecast can't decode or pass through: you'd hear nothing. */
 export function isPlayableAudioCodec(codec: string): boolean {
   return !/^A_(TRUEHD|MLP|DTS)/i.test(codec)
-}
-
-/**
- * Byte changes that leave `chosen` as the only audio track. Empty when the file already plays it
- * (it's the only audio track, or the first audio track and flagged default).
- */
-export function patchesFor(tracks: MkvTrack[], chosen: number): Patch[] {
-  const audio = tracks.filter((t) => t.type === TRACK_TYPE_AUDIO)
-  const pick = audio.find((t) => t.number === chosen)
-  if (!pick) return []
-  if (audio.length === 1 || (audio[0] === pick && pick.isDefault)) return []
-  const patches: Patch[] = []
-  for (const t of audio) {
-    if (t === pick) {
-      if (t.defaultOffset !== undefined && !t.isDefault) patches.push({ offset: t.defaultOffset, value: 1 })
-    } else {
-      patches.push({ offset: t.typeOffset, value: TRACK_TYPE_IGNORED })
-    }
-  }
-  return patches
-}
-
-export function encodePatches(patches: Patch[]): string {
-  return patches.map((p) => `${p.offset}.${p.value}`).join(',')
-}
-
-/** Limits keep /media from being a general-purpose rewriting proxy. */
-export const MAX_PATCHES = 64
-export const MAX_PATCH_OFFSET = 64 * 1024 * 1024
-
-export function decodePatches(text: string | null): Patch[] | null {
-  if (!text) return null
-  const parts = text.split(',')
-  if (parts.length === 0 || parts.length > MAX_PATCHES) return null
-  const patches: Patch[] = []
-  for (const part of parts) {
-    const m = /^(\d{1,9})\.(\d{1,3})$/.exec(part)
-    if (!m) return null
-    const offset = Number(m[1])
-    const value = Number(m[2])
-    if (offset >= MAX_PATCH_OFFSET || value > 255) return null
-    patches.push({ offset, value })
-  }
-  return patches.sort((a, b) => a.offset - b.offset)
 }
 
 /** A language from a track name ("Дубляж", "French", "Commentary (Deutsch)"), as an ISO 639-2 code, or null. */

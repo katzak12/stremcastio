@@ -26,7 +26,7 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch, short and plain (he disli
   - `plugins/withCastVolumeButtons.js`: iPhone volume buttons don't change the TV volume (listed before
     react-native-google-cast in app.json).
 - `worker/`: Cloudflare Worker "stremcastio-relay": `/vtt` (SRT/ASS → WebVTT with CORS, cached), `/upload` + `/s/`,
-  `/tracks` (MKV audio tracks), `/media` (MKV header patch to pick an audio track; off on the shared relay), `/health`.
+  `/tracks` (MKV audio tracks, header only), `/health`. No video ever passes through it (`/media` was removed).
 - `.github/workflows/`: `android.yml` (APK + GitHub release), `relay.yml` (worker tests; deploy needs secrets).
 - `codemagic.yaml`: workflow `ios-release` (unsigned IPA + AltStore source onto the GitHub release of a tag).
 - `scripts/`: `altstore-source.mjs` (+test), `make-icons.cjs` (icons from `app/assets/icon-source.svg`).
@@ -57,10 +57,10 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch, short and plain (he disli
   ahead, stuck watchdog (BUFFERING 25 s) only mid-play, play after a pause > 10 min reloads; never while busy.
   Back from background: active scan, ping, rejoin the remembered TV (`rejoinTv`). Resume position is saved only
   while PLAYING.
-- **Next episode**: queued on the TV (works with the phone locked) + app fallback: 10 s countdown when an episode
-  ended and the TV didn't move on; "Up next → Play now" in the remote.
-- **Relay**: shared default = Guus's worker (app.json `extra.relayUrl`), `MEDIA_PROXY = "off"` so no video passes
-  his account. Free Cloudflare plan never bills; on 429 the app suggests making one's own (Deploy button).
+- **Next episode**: queued on the TV (works with the phone locked). Last 20 s of an episode: Netflix-style card
+  "Next episode in N s" (main screen and remote): Play now = `queueNext` (or `playNextEpisode`), Cancel = sleep
+  "end of video" (drops the queue). Fallback: 10 s countdown when an episode ended and the TV didn't move on.
+- **Relay**: shared default = Guus's worker (app.json `extra.relayUrl`), subtitles only, no video passes his account. Free Cloudflare plan never bills; on 429 the app suggests making one's own (Deploy button).
 - **Diagnostics**: Settings → More settings → Info (TV state, URLs, last JS error), "Report a problem" (GitHub issue,
   links cut to host and keys hidden), "Copy diagnostics". Ask Guus for that screen when casting misbehaves.
 

@@ -1,6 +1,7 @@
 import type { Strings } from './en'
 
 export const nl: Strings = {
+  nextIn: "Volgende aflevering over {s} s",
   switchedToDolby: "Het originele bestand had geluid dat je tv niet kan afspelen (TrueHD/DTS), dus de app koos dezelfde kwaliteit met Dolby-geluid.",
   useOriginal: "Toch het origineel gebruiken",
   rdResumeSlow: "Via Real-Debrid wordt de video vanaf het begin omgezet, dus halverwege verder kijken kan een paar minuten duren voordat hij speelt.",

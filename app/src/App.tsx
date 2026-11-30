@@ -63,6 +63,8 @@ type NextUp =
     }
 
 const NONE = 'none'
+/** Seconds before the end of an episode when the "next episode" countdown appears. */
+const NEXT_SOON_S = 20
 
 export default function App() {
   return (
@@ -1004,6 +1006,32 @@ function Main() {
   const resumeOrReload = guard.resumeOrReload
 
 
+  // ---------- "Next episode in …" (like Netflix) ----------
+  // The last 20 s of an episode: a card with the next episode, counting down to the end. "Play now" skips the rest;
+  // "Cancel" stops after this episode, the same as the sleep timer's "end of video" (the TV's queue is dropped).
+  const remaining = isPlayingOurs && duration > 0 && position != null ? duration - position : null
+  const nextSoon =
+    remaining != null &&
+    remaining > 0 &&
+    remaining <= NEXT_SOON_S &&
+    playerState === MediaPlayerState.PLAYING &&
+    !!details?.nextEpisode &&
+    !!settings?.autoNext &&
+    sleep === 'off'
+  const playNextNow = () => {
+    if (nextUp.status === 'ready' && client) client.queueNext().catch(() => playNextEpisode())
+    else playNextEpisode()
+  }
+  const nextCountdown =
+    nextSoon && details?.nextEpisode
+      ? {
+          label: episodeLabel(details.nextEpisode),
+          seconds: Math.ceil(remaining ?? 0),
+          onPlay: playNextNow,
+          onCancel: () => chooseSleep('end'),
+        }
+      : null
+
   // ---------- remote control (full screen while casting) ----------
 
   const [remoteOpen, setRemoteOpen] = useState(false)
@@ -1035,7 +1063,7 @@ function Main() {
     const timer = setTimeout(() => setBarGrace(false), 30000)
     return () => clearTimeout(timer)
   }, [playingNow, barGrace, connected, tvPlayerState])
-  const showBar = endCountdown == null && (playingNow || (barGrace && castState !== CastState.NO_DEVICES_AVAILABLE))
+  const showBar = endCountdown == null && !nextSoon && (playingNow || (barGrace && castState !== CastState.NO_DEVICES_AVAILABLE))
   const barReconnecting = showBar && !playingNow
 
   const rejoinTv = useTvRejoin({
@@ -1402,6 +1430,7 @@ function Main() {
             onChange: chooseSleep,
           }}
           onStop={stopCasting}
+          nextCountdown={nextCountdown}
         />
 
         {castError && (
@@ -1476,10 +1505,13 @@ function Main() {
         </Pressable>
       )}
 
+      {nextCountdown && endCountdown == null && <NextCountdown {...nextCountdown} />}
+
       {endCountdown != null && details?.nextEpisode && (
         <NextCountdown
           label={episodeLabel(details.nextEpisode)}
           seconds={endCountdown}
+          total={10}
           onPlay={playNextEpisode}
           onCancel={() => setEndCountdown(null)}
         />

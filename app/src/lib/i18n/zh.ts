@@ -1,6 +1,7 @@
 import type { Strings } from './en'
 
 export const zh: Strings = {
+  nextIn: "{s} 秒后播放下一集",
   switchedToDolby: "原文件的音频电视无法播放（TrueHD/DTS），所以应用选择了同等画质、带 Dolby 音频的版本。",
   useOriginal: "仍使用原文件",
   rdResumeSlow: "通过 Real-Debrid 时视频从头开始转换，从中途继续播放可能需要几分钟才会开始。",
