@@ -20,7 +20,7 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch, short and plain (he disli
     `subtitles.ts` (Stremio subtitle add-ons, ranking), `meta.ts` (Cinemeta), `cast.ts` (load request, text style),
     `castConnect.ts`, `audioTracks.ts`, `realDebrid.ts`, `streams.ts` (stream add-ons, Dolby version, next episode),
     `settings.ts`, `i18n/` (one file per language: en es pt fr it tr ru ja zh id nl; en.ts is the reference),
-    `useAppNotices.ts`, `useTvRejoin.ts`, `report.ts`.
+    `useAppNotices.ts`, `useTvRejoin.ts`, `usePlaybackGuard.ts` (all automatic reloads), `report.ts`.
   - `modules/intent-extras` (Kotlin, Android: Stremio "external player" intent → URL, title, subtitles) and
     `modules/pasteboard-state` (Swift, iOS: UIPasteboard.changeCount without a paste prompt).
   - `plugins/withCastVolumeButtons.js`: iPhone volume buttons don't change the TV volume (listed before
@@ -52,9 +52,9 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch, short and plain (he disli
   10 min in took ~4 min (RD converts sequentially from the start) → resume via RD warns it can take minutes.
   RD key: from the Torrentio link (`/resolve/realdebrid/KEY/`) or a device-code link (Settings → Real-Debrid).
 - **Casting**: one bottom button "Cast to TV" (remembered TV, else the picker; casts at once) + "Change TV".
-  `weCast` decides "playing ours" (URL matching alone failed on the LG). Start-up supervisor `loadWatch`: retry on
-  IDLE+ERROR, and when the TV stays on "Default Media Receiver" for 20 s (max 2). `startWatch`: seek back if the TV
-  starts > 90 s ahead. Stuck watchdog (BUFFERING 25 s) only mid-play. Play after a pause > 10 min reloads.
+  `weCast` decides "playing ours" (URL matching alone failed on the LG). `usePlaybackGuard` owns every automatic
+  reload: start-up retry on IDLE+ERROR or 20 s on "Default Media Receiver" (max 2), seek back if the TV starts > 90 s
+  ahead, stuck watchdog (BUFFERING 25 s) only mid-play, play after a pause > 10 min reloads; never while busy.
   Back from background: active scan, ping, rejoin the remembered TV (`rejoinTv`). Resume position is saved only
   while PLAYING.
 - **Next episode**: queued on the TV (works with the phone locked) + app fallback: 10 s countdown when an episode

@@ -40,6 +40,7 @@ import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
 import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib/stream'
 import { useCopiedLink, useUpdateCheck } from './lib/useAppNotices'
 import { useTvRejoin } from './lib/useTvRejoin'
+import { usePlaybackGuard } from './lib/usePlaybackGuard'
 import { lastError } from './lib/crashLog'
 import { remoteOsHash } from './lib/osHash'
 import { getSeriesChoice, pickRemembered, saveSeriesChoice } from './lib/seriesMemory'
@@ -62,8 +63,6 @@ type NextUp =
     }
 
 const NONE = 'none'
-const LONG_PAUSE_MS = 10 * 60000
-const STUCK_MS = 25000
 
 export default function App() {
   return (
@@ -91,8 +90,6 @@ function Main() {
   const [customSub, setCustomSub] = useState('')
   const [offsetMs, setOffsetMs] = useState(0)
   const [busy, setBusy] = useState(false)
-  const busyRef = useRef(false)
-  busyRef.current = busy
   const [castError, setCastError] = useState<string | null>(null)
   const [pendingCast, setPendingCast] = useState(false)
   const [reconnecting, setReconnecting] = useState(false)
@@ -398,14 +395,8 @@ function Main() {
     return chosenAudio?.url ? { url: chosenAudio.url, contentType: stream.contentType } : original
   }
 
-  // The TV sometimes starts loading and then gives up (slow source on the first request).
-  // Watch the first minute after a load and try again by itself, like tapping Cast again.
-  const loadWatch = useRef<{ at: number; startTime: number; offset: number; retries: number } | null>(null)
-  /** Where the TV should start after a load, to catch a jump far ahead (see the check further down). */
-  const startWatch = useRef<{ at: number; startTime: number } | null>(null)
   /** Will this stream go through Real-Debrid's conversion (set further down, read when casting starts)? */
   const needsRdRef = useRef(false)
-  const retryingLoad = useRef(false)
 
   const loadOnTv = useCallback(
     async (startTime = 0, offset = offsetMs, sleepState: { mode: SleepMode; endsAt: number | null } = { mode: sleep, endsAt: sleepEndsAt }) => {
@@ -432,14 +423,7 @@ function Main() {
         lastCastUrl.current = { stream: stream.url, url: target.url }
         await loadWithRetry(client, request)
         setWeCast(stream.url)
-        startWatch.current = { at: Date.now(), startTime }
-        loadWatch.current = {
-          at: Date.now(),
-          startTime,
-          offset,
-          retries: retryingLoad.current ? (loadWatch.current?.retries ?? 0) : 0,
-        }
-        retryingLoad.current = false
+        guard.loaded(startTime, offset)
         reconnectTried.current = false
         await activateSubtitles(client, vttUrl != null, look)
       } catch (e) {
@@ -489,7 +473,7 @@ function Main() {
   useEffect(() => {
     if (!isPlayingOurs || position == null || position < 1) return
     // Only while the TV really plays, and not right after a load (the position can still be off then).
-    if (mediaStatus?.playerState !== MediaPlayerState.PLAYING || startWatch.current) return
+    if (mediaStatus?.playerState !== MediaPlayerState.PLAYING || !guard.settled()) return
     if (Date.now() - lastResumeSave.current < 10000) return
     lastResumeSave.current = Date.now()
     for (const key of resumeKeys) saveResume(key, position, duration)
@@ -1003,56 +987,22 @@ function Main() {
 
   const playerState = mediaStatus?.playerState
   const isPaused = playerState === MediaPlayerState.PAUSED
+  const guard = usePlaybackGuard({
+    client,
+    playerState,
+    idleReason: mediaStatus?.idleReason,
+    position,
+    ours: isPlayingOurs && !!stream,
+    busy,
+    reload: (startTime, offset) => loadOnTv(startTime, offset),
+    // RD's stream failed on the TV: retry the normal way (original file / relay) instead.
+    onTvError: () => {
+      if (lastWasRd.current && stream) rdBroken.current = stream.url
+    },
+    onGiveUp: () => setCastError(t.tvCouldNotPlay),
+  })
+  const resumeOrReload = guard.resumeOrReload
 
-  const playerStateRef = useRef(playerState)
-  playerStateRef.current = playerState
-  useEffect(() => {
-    const watch = loadWatch.current
-    if (!watch || !client) return
-    if (playerState === MediaPlayerState.PLAYING) {
-      loadWatch.current = null
-      return
-    }
-    const retry = (tvError: boolean) => {
-      if (busyRef.current) return
-      if (watch.retries >= 2) {
-        loadWatch.current = null
-        setCastError(t.tvCouldNotPlay)
-        return
-      }
-      watch.retries += 1
-      watch.at = Date.now()
-      // RD's stream failed on the TV: retry the normal way (original file / relay) instead.
-      if (tvError && lastWasRd.current && stream) rdBroken.current = stream.url
-      retryingLoad.current = true
-      loadOnTv(watch.startTime, watch.offset)
-    }
-    const failed = playerState === MediaPlayerState.IDLE && mediaStatus?.idleReason === MediaPlayerIdleReason.ERROR
-    if (failed && Date.now() - watch.at <= 60000) {
-      const timer = setTimeout(() => retry(true), 1500)
-      return () => clearTimeout(timer)
-    }
-    // The TV only shows "Default Media Receiver" and nothing starts (Guus, 2026-11-29): load again after 20 s.
-    if (playerState == null || playerState === MediaPlayerState.IDLE) {
-      const timer = setTimeout(() => {
-        const st = playerStateRef.current
-        if (loadWatch.current === watch && (st == null || st === MediaPlayerState.IDLE)) retry(false)
-      }, Math.max(0, 20000 - (Date.now() - watch.at)))
-      return () => clearTimeout(timer)
-    }
-  }, [playerState, mediaStatus?.idleReason, client, loadOnTv])
-
-  // After a load the TV should start where we asked. With Real-Debrid's stream (made while you watch) the TV can jump
-  // far ahead, to the end of what is ready so far (Guus: "start over" began at 1:08:59). Put it back, once.
-  useEffect(() => {
-    const w = startWatch.current
-    if (!w || !client || playerState !== MediaPlayerState.PLAYING || position == null) return
-    const since = (Date.now() - w.at) / 1000
-    if (position - (w.startTime + since) > 90) {
-      startWatch.current = null
-      client.seek({ position: w.startTime }).catch(() => {})
-    } else if (since > 20) startWatch.current = null
-  }, [position, playerState, client])
 
   // ---------- remote control (full screen while casting) ----------
 
@@ -1145,46 +1095,6 @@ function Main() {
   }
   const playbackRate = mediaStatus?.playbackRate ?? 1
 
-  // ---------- long pauses ----------
-  // After a long pause the stream link may have expired or the source dropped the connection, and the TV then
-  // loads forever. So: play after a long pause = load the video again (fresh link) at the same spot, and if the
-  // TV is stuck loading for a while, do the same by itself.
-  const pausedAt = useRef<number | null>(null)
-  useEffect(() => {
-    if (playerState === MediaPlayerState.PAUSED) pausedAt.current ??= Date.now()
-    else if (playerState === MediaPlayerState.PLAYING) pausedAt.current = null
-  }, [playerState])
-  const resumeOrReload = async () => {
-    if (!client) return
-    const longPause = pausedAt.current != null && Date.now() - pausedAt.current > LONG_PAUSE_MS
-    if (longPause && isPlayingOurs && stream) {
-      pausedAt.current = null
-      const pos = (await client.getStreamPosition().catch(() => null)) ?? position ?? 0
-      loadOnTv(pos)
-      return
-    }
-    client.play().catch(() => {})
-  }
-  const stuckSince = useRef<number | null>(null)
-  const lastUnstick = useRef(0)
-  useEffect(() => {
-    const loading = playerState === MediaPlayerState.BUFFERING || playerState === MediaPlayerState.LOADING
-    if (!loading || !isPlayingOurs || !client || !stream) {
-      stuckSince.current = null
-      return
-    }
-    stuckSince.current ??= Date.now()
-    const timer = setTimeout(async () => {
-      // One supervisor at a time: right after a load the start-up watch (loadWatch) decides; while the app is
-      // still preparing a load (e.g. warming up Real-Debrid) nobody reloads.
-      if (loadWatch.current || busyRef.current) return
-      if (Date.now() - lastUnstick.current < 2 * 60000) return
-      lastUnstick.current = Date.now()
-      const pos = (await client.getStreamPosition().catch(() => null)) ?? position ?? 0
-      loadOnTv(pos)
-    }, STUCK_MS)
-    return () => clearTimeout(timer)
-  }, [playerState, isPlayingOurs, client, stream])
   const subtitleName = (o: SubtitleOption) => {
     const what = o.source === 'stremio' ? t.fromStremio : langName(o.lang)
     return o.key === 'custom' ? t.customSub : what
