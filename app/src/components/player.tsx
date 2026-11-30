@@ -3,7 +3,6 @@
 
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { CastButton } from 'react-native-google-cast'
 import { t } from '../lib/i18n'
 import { formatClock, formatRuntime, type MediaDetails } from '../lib/meta'
 import type { StreamInfo } from '../lib/stream'
@@ -192,17 +191,6 @@ export function ProgressBar({ position, duration, onSeek, big }: { position: num
         )}
       </View>
     </View>
-  )
-}
-
-/** The Cast icon (shows connecting/connected state) with our own tap action instead of the SDK's sheet. */
-export function CastIcon({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Cast" onPress={onPress} hitSlop={12}>
-      <View pointerEvents="none">
-        <CastButton style={{ width: ICON_SIZE, height: ICON_SIZE, tintColor: colors.text }} />
-      </View>
-    </Pressable>
   )
 }
 

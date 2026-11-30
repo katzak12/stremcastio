@@ -13,7 +13,7 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch, short and plain (he disli
 ## Layout
 - `app/`: Expo SDK 58 / React Native (iOS + Android).
   - `src/App.tsx`: the main screen and all casting logic (stream state, load/retry, remote modal, next episode).
-  - `src/components/`: `Remote.tsx` (full-screen remote, props only), `player.tsx` (rows, sheets, seek bar, CastIcon,
+  - `src/components/`: `Remote.tsx` (full-screen remote, props only), `player.tsx` (rows, sheets, seek bar,
     NextCountdown), `SettingsModal`, `Onboarding`
     (4 picture steps), `ErrorBoundary`, `ui.tsx` (Card/Button/Chips/colors), `LanguagePicker`, `RealDebridCard`, …
   - `src/lib/`: logic without UI, most of it unit-tested (`app/test`). Key files: `stream.ts` (link parsing),

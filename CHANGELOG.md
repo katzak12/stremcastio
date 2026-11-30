@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 ### Added
 - "Next episode in 20 s" card at the end of an episode, like Netflix: "Play now" skips the credits, "Cancel" stops after this episode. Also in the remote.
 ### Changed
+- The remote has no Cast icon any more (it only repeated "Stop casting").
+- The start screen explains in one place how to get a link from Stremio (no separate "How to use" card); the extra link field shows only on Android.
+- After the "next episode" countdown, the next episode starts at once instead of a second countdown.
 - One note about sound the TV can't play, instead of up to three.
 - Automatic reloads no longer overlap: right after casting only the start-up check reloads, and nothing reloads while the app is still preparing a video.
 - New installs also get the phone's language as a subtitle language (next to English).
