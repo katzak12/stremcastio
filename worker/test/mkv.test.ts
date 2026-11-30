@@ -131,7 +131,7 @@ test('patch list round-trips and rejects junk', () => {
 function serveFile(file: Uint8Array) {
   const real = globalThis.fetch
   const calls: string[] = []
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers)
     const range = headers.get('range')
     calls.push(range ?? 'full')

@@ -13,12 +13,14 @@ Guus (GitHub: katzak12). Speaks Dutch: reply in Dutch, short and plain (he disli
 ## Layout
 - `app/`: Expo SDK 58 / React Native (iOS + Android).
   - `src/App.tsx`: the main screen and all casting logic (stream state, load/retry, remote modal, next episode).
-  - `src/components/`: `player.tsx` (rows, sheets, seek bar, CastIcon, NextCountdown), `SettingsModal`, `Onboarding`
+  - `src/components/`: `Remote.tsx` (full-screen remote, props only), `player.tsx` (rows, sheets, seek bar, CastIcon,
+    NextCountdown), `SettingsModal`, `Onboarding`
     (4 picture steps), `ErrorBoundary`, `ui.tsx` (Card/Button/Chips/colors), `LanguagePicker`, `RealDebridCard`, …
   - `src/lib/`: logic without UI, most of it unit-tested (`app/test`). Key files: `stream.ts` (link parsing),
     `subtitles.ts` (Stremio subtitle add-ons, ranking), `meta.ts` (Cinemeta), `cast.ts` (load request, text style),
     `castConnect.ts`, `audioTracks.ts`, `realDebrid.ts`, `streams.ts` (stream add-ons, Dolby version, next episode),
-    `settings.ts`, `i18n.ts` (11 languages: en es pt fr it tr ru ja zh id nl), `useAppNotices.ts`, `report.ts`.
+    `settings.ts`, `i18n/` (one file per language: en es pt fr it tr ru ja zh id nl; en.ts is the reference),
+    `useAppNotices.ts`, `useTvRejoin.ts`, `report.ts`.
   - `modules/intent-extras` (Kotlin, Android: Stremio "external player" intent → URL, title, subtitles) and
     `modules/pasteboard-state` (Swift, iOS: UIPasteboard.changeCount without a paste prompt).
   - `plugins/withCastVolumeButtons.js`: iPhone volume buttons don't change the TV volume (listed before
