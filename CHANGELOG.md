@@ -3,7 +3,7 @@
 What's new in each version of StremCastio. Newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.7] - 2026-11-30
 ### Added
 - "Next episode in 20 s" card at the end of an episode, like Netflix: "Play now" skips the credits, "Cancel" stops after this episode. Also in the remote.
 ### Changed
