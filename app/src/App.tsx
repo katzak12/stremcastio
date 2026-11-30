@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as Linking from 'expo-linking'
-import { ActivityIndicator, Alert, AppState, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import GoogleCast, {
   CastState,
   MediaPlayerIdleReason,
@@ -19,9 +19,10 @@ import { Onboarding } from './components/Onboarding'
 import { useOwnRelay } from './components/useOwnRelay'
 import { SettingsModal } from './components/SettingsModal'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { CastIcon, ICON_SIZE, NextCountdown, OptionRow, ProgressBar, RoundButton, Section, Sheet, SubtitleRow, VideoInfo } from './components/player'
+import { Remote } from './components/Remote'
+import { ICON_SIZE, NextCountdown, OptionRow, Sheet, SubtitleRow, VideoInfo } from './components/player'
 import { episodeLabel, numbered } from './lib/format'
-import { Button, Card, Chips, colors, styles } from './components/ui'
+import { Button, Card, colors, styles } from './components/ui'
 import { audioTrackLabel, chooseAudioTrack, fetchAudioTracks, type FileAudioTrack } from './lib/audioTracks'
 import { activateSubtitles, buildLoadRequest, sleepPlaybackDuration, STANDARD_LOOK, SUBTITLE_TRACK_ID, textStyle, type SleepMode, type SubtitleLook } from './lib/cast'
 import { getRememberedDevice, loadWithRetry, pingTv, rememberDevice } from './lib/castConnect'
@@ -38,6 +39,7 @@ import { getSyncOffset, saveSyncOffset, syncKey } from './lib/syncMemory'
 import { lookFromSettings, SHARED_RELAY, useSettings } from './lib/settings'
 import { describeStream, extractUrl, sameMediaUrl, type StreamInfo } from './lib/stream'
 import { useCopiedLink, useUpdateCheck } from './lib/useAppNotices'
+import { useTvRejoin } from './lib/useTvRejoin'
 import { lastError } from './lib/crashLog'
 import { remoteOsHash } from './lib/osHash'
 import { getSeriesChoice, pickRemembered, saveSeriesChoice } from './lib/seriesMemory'
@@ -60,7 +62,6 @@ type NextUp =
     }
 
 const NONE = 'none'
-const SYNC_STEP_MS = 250
 const LONG_PAUSE_MS = 10 * 60000
 const STUCK_MS = 25000
 
@@ -276,7 +277,7 @@ function Main() {
   }, [stream, settings, imdbLookup])
 
   useEffect(() => {
-    if (stream && settings?.autoSearch && search.status === 'idle') runSearch()
+    if (stream && settings && search.status === 'idle') runSearch()
   }, [stream, settings, search.status, runSearch])
 
   const allOptions = useMemo(() => {
@@ -504,8 +505,6 @@ function Main() {
 
   const connectedRef = useRef(connected)
   connectedRef.current = connected
-  const clientRef = useRef(client)
-  clientRef.current = client
 
   const openPicker = async () => {
     try {
@@ -897,7 +896,7 @@ function Main() {
   }, [stream, settings, nextUp, details, imdbId, acceptStream])
 
   // Cast the new episode once its subtitle search and audio tracks are in (or after 15 s regardless).
-  const subsSettled = search.status === 'done' || !settings?.autoSearch
+  const subsSettled = search.status === 'done'
   const audioSettled = !stream || fileAudio.url !== stream.url ? !settings?.relayUrl || !stream || !isRemote(stream.url) : !fileAudio.loading
   useEffect(() => {
     if (!stream || castNextFor.current !== stream.url || !client || !connected) return
@@ -1072,8 +1071,6 @@ function Main() {
   tvActiveRef.current = tvActive
   // Coming back from the background, the connection drops for a moment: keep the bar for a while.
   const [barGrace, setBarGrace] = useState(false)
-  const barGraceRef = useRef(barGrace)
-  barGraceRef.current = barGrace
   useEffect(() => {
     if (playingNow) {
       setBarGrace(true)
@@ -1091,71 +1088,15 @@ function Main() {
   const showBar = endCountdown == null && (playingNow || (barGrace && castState !== CastState.NO_DEVICES_AVAILABLE))
   const barReconnecting = showBar && !playingNow
 
-  // Back from the background the Cast session is often gone, and the SDK doesn't always rejoin by itself
-  // (Guus had to tap the Cast icon and pick the TV). Do that for him: join the remembered TV again.
-  // Joining a TV that still runs our receiver attaches to it; the video keeps playing.
-  const activeAt = useRef(Date.now())
-  const rejoinBusy = useRef(false)
-  const rejoinTv = useCallback(async (dropFirst = false) => {
-    if (rejoinBusy.current) return
-    rejoinBusy.current = true
-    try {
-      const id = device?.deviceId ?? (await getRememberedDevice())
-      if (!id) return
-      const sm = GoogleCast.getSessionManager()
-      if (dropFirst) await sm.endCurrentSession(false).catch(() => {})
-      await sm.startSession(id).catch(() => false)
-    } finally {
-      rejoinBusy.current = false
-    }
-  }, [device?.deviceId])
-
-  // Coming back to the app: look for TVs at once (active scan), and check a connection the SDK still calls
-  // "connected": after the phone slept it is often dead, and every button then hangs. Rejoin straight away.
-  const weCastRef = useRef(weCast)
-  weCastRef.current = weCast
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', async (st) => {
-      if (st !== 'active') return
-      activeAt.current = Date.now()
-      if (!weCastRef.current && !barGraceRef.current) return
-      const dm = GoogleCast.getDiscoveryManager()
-      dm.setPassiveScan(false).catch(() => {})
-      dm.startDiscovery().catch(() => {})
-      const c = clientRef.current
-      if (connectedRef.current && c) {
-        if ((await pingTv(c, 2500)) === 'timeout') rejoinTv(true)
-        else c.requestStatus().catch(() => {})
-      }
-    })
-    return () => sub.remove()
-  }, [rejoinTv])
-
-  // While the bar says "Reconnecting…": try right away, again as soon as the TV shows up in discovery,
-  // and every 3 s; a resume the SDK leaves hanging in CONNECTING for 6 s is restarted.
-  const rememberedId = useRef<string | null>(null)
-  useEffect(() => {
-    getRememberedDevice().then((id) => (rememberedId.current = id))
-  }, [connected])
-  const tvVisible = devices.some((d) => d.deviceId === (device?.deviceId ?? rememberedId.current))
-  useEffect(() => {
-    if (!barReconnecting) return
-    if (connected) {
-      // Connected again but no status yet: ask the TV what it is playing, until it answers.
-      client?.requestStatus().catch(() => {})
-      const again = setInterval(() => client?.requestStatus().catch(() => {}), 2000)
-      return () => clearInterval(again)
-    }
-    // Only right after returning to the app; a session the user ended on the TV stays ended.
-    if (Date.now() - activeAt.current > 30000) return
-    if (castState === CastState.CONNECTING) {
-      const stuck = setTimeout(() => rejoinTv(true), 6000)
-      return () => clearTimeout(stuck)
-    }
-    rejoinTv()
-    const again = setInterval(() => rejoinTv(), 3000)
-    return () => clearInterval(again)
-  }, [barReconnecting, connected, castState, client, rejoinTv, tvVisible])
+  const rejoinTv = useTvRejoin({
+    deviceId: device?.deviceId,
+    connected,
+    client,
+    castState,
+    devices,
+    watching: !!weCast || barGrace,
+    reconnecting: barReconnecting,
+  })
   // While reconnecting, keep showing what was playing instead of an empty bar.
   const showOurs = isPlayingOurs || (!playingNow && !!stream)
   const nowTitle = showOurs ? (details?.name ?? stream?.title) : (tvMeta?.title ?? stream?.title ?? 'TV')
@@ -1244,8 +1185,6 @@ function Main() {
     }, STUCK_MS)
     return () => clearTimeout(timer)
   }, [playerState, isPlayingOurs, client, stream])
-  const [remoteSection, setRemoteSection] = useState<'audio' | 'subs' | 'next' | 'sleep' | null>(null)
-  const toggleSection = (k: 'audio' | 'subs' | 'next' | 'sleep') => setRemoteSection((cur) => (cur === k ? null : k))
   const subtitleName = (o: SubtitleOption) => {
     const what = o.source === 'stremio' ? t.fromStremio : langName(o.lang)
     return o.key === 'custom' ? t.customSub : what
@@ -1467,175 +1406,93 @@ function Main() {
         </Sheet>
 
         {/* ---------- full remote in a sheet; the bottom bar shows what plays ---------- */}
-        <Modal visible={remoteOpen && connected && playingNow} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setRemoteOpen(false)}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-            <View style={[styles.row, { justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 }]}>
-              <Pressable accessibilityLabel={t.done} onPress={() => setRemoteOpen(false)} hitSlop={16}>
-                <Text style={{ color: colors.text, fontSize: 30, lineHeight: 34 }}>⌄</Text>
-              </Pressable>
-              <Text style={[styles.muted, { flex: 1, textAlign: 'center' }]} numberOfLines={1}>
-                {t.casting} {device?.friendlyName ?? 'TV'}
-              </Text>
-              <CastIcon onPress={onCastIconPress} />
-            </View>
-            <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: 60 }}>
-              <View style={{ alignItems: 'center', gap: 8 }}>
-                {nowPoster ? <Image source={{ uri: nowPoster }} style={{ width: 150, height: 225, borderRadius: 12 }} /> : null}
-                <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }} numberOfLines={2}>
-                  {nowTitle}
-                </Text>
-                {isPlayingOurs && stream?.season !== undefined && stream?.episode !== undefined && (
-                  <Text style={styles.muted}>
-                    S{String(stream.season).padStart(2, '0')}E{String(stream.episode).padStart(2, '0')}
-                    {details?.episodeTitle ? ` · ${details.episodeTitle}` : ''}
-                  </Text>
-                )}
-              </View>
-
-              <ProgressBar
-                big
-                position={position ?? mediaStatus?.streamPosition ?? 0}
-                duration={mediaStatus?.mediaInfo?.streamDuration ?? 0}
-                onSeek={(p) => client?.seek({ position: p })}
-              />
-
-              <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-                <RoundButton label="−30" size={56} onPress={() => seekBy(-30)} />
-                <RoundButton label="−10" size={64} onPress={() => seekBy(-10)} />
-                <RoundButton
-                  label={isPaused ? '▶' : '❚❚'}
-                  size={88}
-                  primary
-                  onPress={() => (isPaused ? resumeOrReload() : client?.pause())}
-                />
-                <RoundButton label="+10" size={64} onPress={() => seekBy(10)} />
-                <RoundButton label="+30" size={56} onPress={() => seekBy(30)} />
-              </View>
-
-              <Chips
-                options={[0.75, 1, 1.25, 1.5].map((r) => ({ value: r, label: `${r}×` }))}
-                value={[0.75, 1, 1.25, 1.5].includes(playbackRate) ? playbackRate : 1}
-                onChange={(r) => client?.setPlaybackRate(r).catch(() => {})}
-                center
-              />
-
-              <View style={{ gap: 10 }}>
-                {isPlayingOurs && audioTracksForStream.length > 1 && chosenAudio ? (
-                  <Section
-                    title={t.audio}
-                    value={audioTrackLabel(chosenAudio)}
-                    open={remoteSection === 'audio'}
-                    onToggle={() => toggleSection('audio')}
-                  >
-                    <Chips
-                      options={audioTracksForStream.map((tr) => ({
-                        value: tr.number,
-                        label: `${audioTrackLabel(tr)}${tr.playable || rdAvailable ? '' : ` · ${t.audioNoSound}`}`,
-                      }))}
-                      value={chosenAudio.number}
-                      onChange={pickAudio}
-                    />
-                  </Section>
-                ) : audioTracks.length > 1 && activeAudio !== undefined ? (
-                  <Section
-                    title={t.audio}
-                    value={audioTracks.find((tr) => tr.id === activeAudio)?.name ?? ''}
-                    open={remoteSection === 'audio'}
-                    onToggle={() => toggleSection('audio')}
-                  >
-                    <Chips
-                      options={audioTracks.map((tr, i) => ({
-                        value: tr.id,
-                        label: tr.name || (tr.language ? langName(tr.language) : `${t.audio} ${i + 1}`),
-                      }))}
-                      value={activeAudio}
-                      onChange={chooseAudio}
-                    />
-                  </Section>
-                ) : null}
-
-                {isPlayingOurs && (
-                  <Section
-                    title={t.subtitlesTitle}
-                    value={selected && subtitlesOn ? subtitleName(selected) : t.off}
-                    open={remoteSection === 'subs'}
-                    onToggle={() => toggleSection('subs')}
-                  >
-                    <Chips
-                      options={[
-                        { value: NONE, label: t.off },
-                        ...numbered(visibleOptions.slice(0, 8).map((o) => ({ value: o.key, label: subtitleName(o) }))),
-                      ]}
-                      value={selected && subtitlesOn ? selected.key : NONE}
-                      onChange={pickSubtitle}
-                    />
-                    {selected && subtitlesOn && (
-                      <View style={{ gap: 8 }}>
-                        <Text style={styles.muted}>
-                          {t.syncTitle}: {offsetMs > 0 ? '+' : ''}
-                          {(offsetMs / 1000).toFixed(2)}s{offsetSaved ? ` · ${t.saved}` : ''}
-                        </Text>
-                        <View style={styles.row}>
-                          <Button label={`◀ ${t.earlier}`} small style={{ flex: 1 }} onPress={() => nudgeSync(-SYNC_STEP_MS)} />
-                          <Button label={`${t.later} ▶`} small style={{ flex: 1 }} onPress={() => nudgeSync(SYNC_STEP_MS)} />
-                        </View>
-                      </View>
-                    )}
-                  </Section>
-                )}
-
-                {(nextUp.status !== 'idle' || details?.nextEpisode) && (
-                  <Section
-                    title={t.upNext}
-                    value={nextUp.label ?? (details?.nextEpisode ? episodeLabel(details.nextEpisode) : '')}
-                    open={remoteSection === 'next'}
-                    onToggle={() => toggleSection('next')}
-                  >
-                    {nextUp.status === 'preparing' && (
-                      <View style={styles.row}>
-                        <ActivityIndicator color={colors.accent} size="small" />
-                        <Text style={styles.muted}>{t.preparingNext}</Text>
-                      </View>
-                    )}
-                    {nextUp.status === 'notfound' && <Text style={styles.muted}>{t.nextNotFound}</Text>}
-                    {nextUp.status === 'noaddon' && <Text style={styles.muted}>{t.nextNeedsAddon}</Text>}
-                    {nextUp.status !== 'preparing' && nextUp.status !== 'noaddon' && (
-                      <Button label={t.playNow} small onPress={playNextEpisode} />
-                    )}
-                  </Section>
-                )}
-
-                <Section
-                  title={t.sleepTimer}
-                  value={
-                    typeof sleep === 'number' && sleepEndsAt
-                      ? `${t.stopsAt} ${new Date(sleepEndsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                      : sleep === 'end'
-                        ? t.stopsAfterThis
-                        : t.off
+        <Remote
+          visible={remoteOpen && connected && playingNow}
+          onClose={() => setRemoteOpen(false)}
+          deviceName={device?.friendlyName ?? 'TV'}
+          onCastIcon={onCastIconPress}
+          poster={nowPoster}
+          title={nowTitle ?? ''}
+          subtitle={
+            isPlayingOurs && stream?.season !== undefined && stream?.episode !== undefined
+              ? episodeLabel({ season: stream.season, episode: stream.episode, name: details?.episodeTitle })
+              : undefined
+          }
+          position={position ?? mediaStatus?.streamPosition ?? 0}
+          duration={mediaStatus?.mediaInfo?.streamDuration ?? 0}
+          onSeek={(p) => client?.seek({ position: p })}
+          onSeekBy={seekBy}
+          paused={isPaused}
+          onPlayPause={() => (isPaused ? resumeOrReload() : client?.pause())}
+          playbackRate={playbackRate}
+          onRate={(r) => client?.setPlaybackRate(r).catch(() => {})}
+          audio={
+            isPlayingOurs && audioTracksForStream.length > 1 && chosenAudio
+              ? {
+                  label: audioTrackLabel(chosenAudio),
+                  value: chosenAudio.number,
+                  options: audioTracksForStream.map((tr) => ({
+                    value: tr.number,
+                    label: `${audioTrackLabel(tr)}${tr.playable || rdAvailable ? '' : ` · ${t.audioNoSound}`}`,
+                  })),
+                  onChange: pickAudio,
+                }
+              : audioTracks.length > 1 && activeAudio !== undefined
+                ? {
+                    // Streams with their own track list (Real-Debrid HLS): switch on the TV directly.
+                    label: audioTracks.find((tr) => tr.id === activeAudio)?.name ?? '',
+                    value: activeAudio,
+                    options: audioTracks.map((tr, i) => ({
+                      value: tr.id,
+                      label: tr.name || (tr.language ? langName(tr.language) : `${t.audio} ${i + 1}`),
+                    })),
+                    onChange: chooseAudio,
                   }
-                  open={remoteSection === 'sleep'}
-                  onToggle={() => toggleSection('sleep')}
-                >
-                  <Chips<SleepMode>
-                    options={[
-                      { value: 'off', label: t.off },
-                      { value: 'end', label: t.endOfVideo },
-                      { value: 15, label: '15 min' },
-                      { value: 30, label: '30 min' },
-                      { value: 60, label: '60 min' },
-                      { value: 90, label: '90 min' },
-                    ]}
-                    value={sleep}
-                    onChange={chooseSleep}
-                  />
-                </Section>
-              </View>
-
-              <Button label={t.stopCasting} onPress={stopCasting} />
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
+                : null
+          }
+          subtitles={
+            isPlayingOurs
+              ? {
+                  label: selected && subtitlesOn ? subtitleName(selected) : t.off,
+                  value: selected && subtitlesOn ? selected.key : NONE,
+                  options: [
+                    { value: NONE, label: t.off },
+                    ...numbered(visibleOptions.slice(0, 8).map((o) => ({ value: o.key, label: subtitleName(o) }))),
+                  ],
+                  onChange: pickSubtitle,
+                  sync: selected && subtitlesOn ? { offsetMs, saved: offsetSaved, onNudge: nudgeSync } : null,
+                }
+              : null
+          }
+          upNext={
+            nextUp.status !== 'idle' || details?.nextEpisode
+              ? {
+                  label: nextUp.label ?? (details?.nextEpisode ? episodeLabel(details.nextEpisode) : ''),
+                  status: nextUp.status,
+                  onPlay: playNextEpisode,
+                }
+              : null
+          }
+          sleep={{
+            label:
+              typeof sleep === 'number' && sleepEndsAt
+                ? `${t.stopsAt} ${new Date(sleepEndsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                : sleep === 'end'
+                  ? t.stopsAfterThis
+                  : t.off,
+            value: sleep,
+            options: [
+              { value: 'off', label: t.off },
+              { value: 'end', label: t.endOfVideo },
+              { value: 15, label: '15 min' },
+              { value: 30, label: '30 min' },
+              { value: 60, label: '60 min' },
+              { value: 90, label: '90 min' },
+            ],
+            onChange: chooseSleep,
+          }}
+          onStop={stopCasting}
+        />
 
         {castError && (
           <Card>

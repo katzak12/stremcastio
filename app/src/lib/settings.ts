@@ -22,7 +22,6 @@ export type Settings = {
   subtitleEdge: SubtitleEdge
   subtitleBackground: SubtitleBackground
   subtitleFont: SubtitleFont
-  autoSearch: boolean
   /** Stremio stream add-ons (e.g. Torrentio with debrid), for the next episode. */
   streamAddons: string[]
   autoNext: boolean
@@ -73,7 +72,6 @@ export function defaultSettings(): Settings {
     subtitleEdge: STANDARD_LOOK.edge,
     subtitleBackground: STANDARD_LOOK.background,
     subtitleFont: STANDARD_LOOK.font,
-    autoSearch: true,
     streamAddons: [],
     autoNext: true,
     audioLanguage: '',
